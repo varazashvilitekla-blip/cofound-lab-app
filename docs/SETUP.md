@@ -254,3 +254,29 @@ set.
 
 Demo profiles (needed for the Discover deck in Phase 3) only exist after `0003`
 is applied.
+
+## Phase 4 — trial project rooms
+
+Apply the migrations in this exact order in the Supabase SQL editor (each file is self-contained and runs cleanly on an empty DB):
+
+   1. 0001_phase1_otp_attempts.sql
+   2. 0002_phase2_schema_rls.sql
+   3. 0003_phase2_seed.sql
+   4. 0004_profile_backfill_upsert.sql
+   5. 0005_phase3_discover_chat.sql
+   6. 0006_phase4_rooms_agents.sql
+
+`0006_phase4_rooms_agents.sql` creates the room tables (room_invites, sprints, tasks, task_comments, room_messages, room_files), the plan store with the 3-change limit, both-member confirmation, the room RPCs used by the UI and the private `room-files` storage bucket.
+
+### Environment variables (Settings → Environment variables)
+
+| Name | Purpose |
+| --- | --- |
+| `GROQ_API_KEY` | Agent 1 / 2 / 3 |
+| `DEEPGRAM_API_KEY` | Voice transcription for Agent 3 (`/api/health` → `voice:true`) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | nodemailer notifications and reminders (Gmail SMTP) |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Supabase access; the service-role key is required for the hourly scheduler |
+
+### Scheduler
+
+The server runs an hourly tick that only sends what it has not sent for the current hour (claim_notification makes each run idempotent): task reminders, the stress-moment notice, inactive-project nudges and invitation reminders. Nothing needs to be configured in Supabase — it starts with the server when the service-role key is present.

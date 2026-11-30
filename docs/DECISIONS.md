@@ -122,3 +122,20 @@ Replaces the spec's Resend integration entirely.
   thread. Blocking also removes the pair from the deck in both directions.
 - **Demo profiles** (from `0003`) are what the deck shows until real users join,
   which is why Discover is testable immediately after `0005` runs.
+
+## 2026-11-30 — Phase 4 lean, Phase 5 reduced
+
+Owner decision (deadline in 2–3 days, limited free weekly allowance): finish Phase 4 with core flows only — no optional extras, one build + one browser check at the end, no repeated verification loops. Voice input for Agent 3 stays in scope.
+
+Phase 5 is reduced to:
+- review form (double blind, 8 questions)
+- joint decision
+- Agent 4 Profile Analyst (deterministic metrics + short LLM summary)
+- collaboration history on the profile
+- in-app notifications list
+
+Dropped from the plan: admin panel, Pro placeholder, sponsor slot, and all Phase 6 polish.
+
+## 2026-11-30 — Voice input for Agent 3 (Phase 4 addition)
+
+MediaRecorder in the room AI tab (audio/webm; audio/mp4 fallback for iOS Safari), max 60 s with visible timer and red recording dot. The blob goes to `POST /api/agents/transcribe` (auth required, room member, max 10 MB), which calls Deepgram pre-recorded REST (`model=nova-3`, `language=ka`, `smart_format=true`). `DEEPGRAM_API_KEY` is server-side only and never reaches the client; `/api/health` reports `voice:true/false`. The transcript is shown in the user's bubble with a mic icon, the same tool is exposed to the agent as `transcribe_voice`, and the agent starts a voice reply with `გავიგე: <transcript>`.
