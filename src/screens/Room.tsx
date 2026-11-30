@@ -72,6 +72,7 @@ export function Room() {
   const [error, setError] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('board')
   const [busy, setBusy] = useState(false)
+  const [me, setMe] = useState('')
 
   // task sheet
   const [openTask, setOpenTask] = useState<RoomTask | null>(null)
@@ -120,6 +121,11 @@ export function Room() {
   useEffect(() => {
     void load()
   }, [load])
+
+  useEffect(() => {
+    if (!supabase) return
+    void supabase.auth.getUser().then(({ data }) => setMe(data.user?.id ?? ''))
+  }, [])
 
   useEffect(() => {
     if (!roomId) return
@@ -607,9 +613,7 @@ export function Room() {
                   <p className="pt-6 text-center text-sm text-ink/50">{t('room.chat_empty')}</p>
                 ) : (
                   messages.map((message) => {
-                    const mine = room.members.some(
-                      (member) => member.id === message.sender && member.id === room.members[0]?.id,
-                    )
+                    const mine = message.sender === me
                     return (
                       <div key={message.id} className={mine ? 'flex justify-end' : 'flex justify-start'}>
                         <div
@@ -747,7 +751,7 @@ export function Room() {
             if (!body || busy) return
             setDraft('')
             void guard(async () => {
-              await sendRoomMessage(room.id, room.members[0]?.id ?? '', body)
+              await sendRoomMessage(room.id, me, body)
             })
           }}
           className="flex items-end gap-2 border-t border-ink/5 px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"

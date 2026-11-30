@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ChevronLeft, MoreVertical, Send } from 'lucide-react'
+import { ChevronLeft, MoreVertical, Send, Sparkles } from 'lucide-react'
 import { t } from '../i18n'
 import { Avatar } from '../components/Avatar'
 import { SafetySheet } from '../components/discover/SafetySheet'
@@ -13,6 +13,8 @@ import {
   type ChatMessage,
 } from '../lib/chat'
 import { useProfile } from '../context/ProfileProvider'
+import { InviteSheet } from '../components/room/InviteSheet'
+import { fetchInvites, respondInvite, type RoomInvite } from '../lib/room'
 import type { Profile } from '../lib/profile'
 
 function formatTime(iso: string): string {
@@ -33,6 +35,9 @@ export function ChatThread() {
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [safetyOpen, setSafetyOpen] = useState(false)
+  const [inviteOpen, setInviteOpen] = useState(false)
+  const [invite, setInvite] = useState<RoomInvite | null>(null)
+  const [inviteBusy, setInviteBusy] = useState(false)
   const endRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -63,6 +68,38 @@ export function ChatThread() {
       setMessages((prev) => (prev.some((item) => item.id === message.id) ? prev : [...prev, message]))
     })
   }, [matchId])
+
+  useEffect(() => {
+    if (!matchId) return
+    let cancelled = false
+    void (async () => {
+      try {
+        const list = await fetchInvites()
+        if (!cancelled) {
+          setInvite(list.find((item) => item.matchId === matchId && item.status === 'pending') ?? null)
+        }
+      } catch {
+        // The invitation strip is optional; a failure must not block the chat.
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [matchId, inviteOpen])
+
+  async function answerInvite(accept: boolean) {
+    if (!invite || inviteBusy) return
+    setInviteBusy(true)
+    try {
+      await respondInvite(invite.id, accept)
+      setInvite(null)
+      if (accept) navigate('/projects')
+    } catch {
+      setFailed(true)
+    } finally {
+      setInviteBusy(false)
+    }
+  }
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' })
@@ -165,6 +202,46 @@ export function ChatThread() {
         </p>
       ) : null}
 
+      {invite ? (
+        <div className="mx-3 mb-1 rounded-2xl bg-brand/5 p-3">
+          <p className="text-xs font-semibold text-ink">
+            {t('invite.banner_title', { name: invite.fromName })}
+          </p>
+          <p className="mt-0.5 text-[11px] text-ink/55">
+            {t('invite.banner_body', { days: invite.days, area: invite.area || '—' })}
+          </p>
+          <div className="mt-2 flex gap-2">
+            <button
+              type="button"
+              onClick={() => void answerInvite(true)}
+              disabled={inviteBusy}
+              className="flex-1 rounded-full bg-brand py-2 text-xs font-bold text-bg disabled:opacity-50"
+            >
+              {t('invite.accept')}
+            </button>
+            <button
+              type="button"
+              onClick={() => void answerInvite(false)}
+              disabled={inviteBusy}
+              className="flex-1 rounded-full border border-ink/15 py-2 text-xs font-semibold text-ink/70 disabled:opacity-50"
+            >
+              {t('invite.decline')}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="px-3 pb-1">
+          <button
+            type="button"
+            onClick={() => setInviteOpen(true)}
+            className="flex w-full items-center justify-center gap-1.5 rounded-full border border-brand/30 py-2 text-xs font-bold text-brand active:bg-brand/5"
+          >
+            <Sparkles aria-hidden className="size-3.5" />
+            {t('invite.cta')}
+          </button>
+        </div>
+      )}
+
       <form
         onSubmit={(event) => void submit(event)}
         className="flex items-end gap-2 border-t border-ink/5 px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
@@ -186,6 +263,17 @@ export function ChatThread() {
           <Send aria-hidden className="size-5" />
         </button>
       </form>
+
+      <InviteSheet
+        open={inviteOpen}
+        matchId={matchId ?? ''}
+        name={other.name}
+        onClose={() => setInviteOpen(false)}
+        onSent={() => {
+          setInviteOpen(false)
+          setFailed(false)
+        }}
+      />
 
       <SafetySheet
         open={safetyOpen}

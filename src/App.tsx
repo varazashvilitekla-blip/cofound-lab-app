@@ -14,6 +14,8 @@ import { ResetPassword } from './screens/auth/ResetPassword'
 import { AuthCallback } from './screens/auth/AuthCallback'
 import { LegalPage } from './screens/LegalPage'
 import { Placeholder } from './screens/Placeholder'
+import { Projects } from './screens/Projects'
+import { Room } from './screens/Room'
 import { Discover } from './screens/Discover'
 import { Matches } from './screens/Matches'
 import { Chat } from './screens/Chat'
@@ -112,7 +114,8 @@ export function App() {
               <Route path="/matches" element={<Matches />} />
               <Route path="/chat" element={<Chat />} />
               <Route path="/chat/:matchId" element={<ChatThread />} />
-              <Route path="/projects" element={<Placeholder titleKey="tabs.projects" />} />
+              <Route path="/projects" element={<Projects />} />
+              <Route path="/room/:roomId" element={<Room />} />
               <Route path="/me" element={<MyProfile />} />
               <Route path="/profile" element={<MyProfile />} />
               <Route path="/profile/edit" element={<ProfileEdit />} />
