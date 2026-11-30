@@ -1,26 +1,23 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 
 /**
  * The spec names the env vars SUPABASE_URL / SUPABASE_ANON_KEY / APP_URL.
  * Vite only exposes VITE_-prefixed vars, so the same server-side values are
  * injected into the client bundle at build time through `define`.
- * No secret is ever injected: only the public URL, the anon key and APP_URL.
+ * Nothing secret is injected: only the project URL, the public anon key and APP_URL.
  */
 export default defineConfig(({ mode }) => {
   const fileEnv = loadEnv(mode, process.cwd(), '')
   const pick = (name: string): string => process.env[name] ?? fileEnv[name] ?? ''
 
-  const supabaseUrl = pick('SUPABASE_URL')
-  const supabaseAnonKey = pick('SUPABASE_ANON_KEY')
-  const appUrl = pick('APP_URL')
-
   return {
-    plugins: [react()],
+    plugins: [react(), tailwindcss()],
     define: {
-      'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(supabaseUrl),
-      'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(supabaseAnonKey),
-      'import.meta.env.VITE_APP_URL': JSON.stringify(appUrl),
+      'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(pick('SUPABASE_URL')),
+      'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(pick('SUPABASE_ANON_KEY')),
+      'import.meta.env.VITE_APP_URL': JSON.stringify(pick('APP_URL')),
     },
     build: {
       outDir: 'dist',

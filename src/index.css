@@ -1,0 +1,156 @@
+@import 'tailwindcss';
+
+/* FiraGO — self-hosted, weights 400/500/600/700. Files live in public/fonts. */
+@font-face {
+  font-family: 'FiraGO';
+  src: url('/fonts/FiraGO-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'FiraGO';
+  src: url('/fonts/FiraGO-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'FiraGO';
+  src: url('/fonts/FiraGO-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'FiraGO';
+  src: url('/fonts/FiraGO-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --color-brand: #133a2d;
+  --color-brand-dark: #0e2b21;
+  --color-bg: #eee5d9;
+  --color-accent: #744339;
+  --color-ink: #2c2e29;
+  --color-surface: #f7f2ea;
+  --color-error: #b42318;
+  --color-brick-light: #c9877a;
+
+  --font-sans: 'FiraGO', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --radius-card: 16px;
+  --radius-sheet: 24px;
+
+  --shadow-card: 0 8px 24px rgba(44, 46, 41, 0.12);
+  --shadow-frame: 0 24px 60px rgba(44, 46, 41, 0.28);
+
+  --container-phone: 430px;
+
+  --animate-fade-in: fade-in 200ms ease-out both;
+  --animate-slide-up: slide-up 240ms ease-out both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  /* Desktop backdrop behind the 430px phone frame. */
+  background-color: #ddd1c0;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+/* Tinder-style gradient recolored with the brand palette. */
+.gradient-brand {
+  background-image: linear-gradient(135deg, #133a2d 0%, #744339 100%);
+}
+
+/* Card scrim at the bottom of a swipe card. */
+.scrim-card {
+  background-image: linear-gradient(
+    to top,
+    rgba(44, 46, 41, 0.92),
+    rgba(44, 46, 41, 0) 55%
+  );
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+button,
+a {
+  touch-action: manipulation;
+}
+
+input,
+button,
+textarea,
+select {
+  font-family: inherit;
+}
+
+/* Keep the iOS look-and-feel from zooming on focus (16px minimum on inputs). */
+input {
+  font-size: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
