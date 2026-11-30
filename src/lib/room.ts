@@ -352,7 +352,7 @@ export interface RoomMessage {
 }
 
 export async function fetchRoomMessages(sprintId: string): Promise<RoomMessage[]> {
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from('room_messages')
     .select('id, sprint_id, sender, body, created_at')
     .eq('sprint_id', sprintId)
@@ -369,7 +369,7 @@ export async function fetchRoomMessages(sprintId: string): Promise<RoomMessage[]
 }
 
 export async function sendRoomMessage(sprintId: string, sender: string, body: string): Promise<void> {
-  const { error } = await supabase
+  const { error } = await db
     .from('room_messages')
     .insert({ sprint_id: sprintId, sender, body: body.trim().slice(0, 2000) })
   if (error) throw new RoomError('send_failed')
@@ -377,7 +377,7 @@ export async function sendRoomMessage(sprintId: string, sender: string, body: st
 
 /** Realtime: any change in the room (chat, tasks, files) triggers a refetch. */
 export function subscribeRoom(sprintId: string, onChange: () => void): () => void {
-  const channel = supabase
+  const channel = db
     .channel(`room:${sprintId}`)
     .on(
       'postgres_changes',
