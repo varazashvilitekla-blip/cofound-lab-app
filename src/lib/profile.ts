@@ -74,13 +74,27 @@ export async function saveProfile(
 ): Promise<Profile> {
   if (!supabase) throw new Error('supabase_not_configured')
   const row = { ...draftToProfileRow(draft, userId, email), is_complete: true }
-  const { data, error } = await supabase
+
+  // Upsert keyed on auth.uid() inside the database (migration 0004): the id is
+  // never trusted from the client and a missing profiles row — an account
+  // created before the signup trigger existed — is created instead of failing.
+  const { data, error } = await supabase.rpc('save_my_profile', { payload: row })
+  if (!error) {
+    const saved = Array.isArray(data) ? data[0] : data
+    if (saved) return normalizeProfile(saved as Record<string, unknown>)
+  } else if (!/does not exist|schema cache|could not find/i.test(error.message)) {
+    throw new Error(error.message)
+  }
+
+  // Fallback while 0004 is not applied yet: an id-keyed upsert needs no row to
+  // update, so it works for accounts without a profile too.
+  const { data: fallback, error: upsertError } = await supabase
     .from('profiles')
     .upsert(row, { onConflict: 'id' })
     .select(PROFILE_COLUMNS)
     .single()
-  if (error) throw new Error(error.message)
-  return normalizeProfile(data as Record<string, unknown>)
+  if (upsertError) throw new Error(upsertError.message)
+  return normalizeProfile(fallback as Record<string, unknown>)
 }
 
 export async function patchProfile(
