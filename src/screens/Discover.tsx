@@ -22,6 +22,7 @@ import {
   type DiscoverFilters,
   type SwipeAction,
 } from '../lib/discover'
+import { notifyInviteDelivered } from '../lib/invitations'
 import type { Profile } from '../lib/profile'
 
 interface MatchState {
@@ -39,6 +40,7 @@ function rpcErrorMessage(err: unknown): string {
   if (code.includes('not_authenticated') || code.includes('JWT') || code.includes('jwt')) {
     return t('discover.error_session')
   }
+  if (code.includes('invite_limit')) return t('discover.error_invite_limit')
   if (code.includes('blocked')) return t('discover.error_blocked')
   return t('discover.error')
 }
@@ -128,6 +130,10 @@ export function Discover() {
       const outcome = await swipeProfile(target.id, action, noteText)
       if (outcome.matched && outcome.matchId) {
         setMatch({ matchId: outcome.matchId, other: outcome.other ?? target })
+      } else if (outcome.invited && outcome.inviteId) {
+        // The like is a delivered invitation now: ask the server to email it.
+        // The in-app notification already exists, so this never blocks the deck.
+        void notifyInviteDelivered(outcome.inviteId)
       }
     } catch (err) {
       setIndex((value) => Math.max(0, value - 1))

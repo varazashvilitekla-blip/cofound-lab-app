@@ -96,6 +96,9 @@ export type SwipeAction = 'like' | 'pass' | 'super'
 export interface SwipeOutcome {
   matched: boolean
   matchId: string | null
+  /** True when the like/super became a pending invitation for the other side. */
+  invited: boolean
+  inviteId: string | null
   other: Profile | null
 }
 
@@ -120,6 +123,8 @@ export async function swipeProfile(
   return {
     matched: payload.matched === true,
     matchId: typeof payload.match_id === 'string' ? payload.match_id : null,
+    invited: payload.invited === true,
+    inviteId: typeof payload.invite_id === 'string' ? payload.invite_id : null,
     other,
   }
 }

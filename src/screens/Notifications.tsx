@@ -9,6 +9,8 @@ import {
 
 const TEXT_KEYS: Record<string, string> = {
   match: 'notifications.type_match',
+  invite_received: 'notifications.type_invite_received',
+  invite_accepted: 'notifications.type_invite_accepted',
   room_finished: 'notifications.type_room_finished',
   reviews_unlocked: 'notifications.type_reviews_unlocked',
   decision_result: 'notifications.type_decision_result',

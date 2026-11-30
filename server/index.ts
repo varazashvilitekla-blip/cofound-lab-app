@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import express from 'express'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { isMailConfigured } from './mailer'
+import { sendInviteAcceptedEmail, sendInviteReceivedEmail } from './invitations'
 import { GroqError, isGroqConfigured } from './agents/groq'
 import { AgentInputError, confirmProfileSave, handleProfileAssistant } from './agents/profile-assistant'
 import { changePlan, designPlan, PlanError } from './agents/task-designer'
@@ -422,6 +423,50 @@ app.post('/api/agents/profile-analyst', async (req, res) => {
     console.error('[server] profile-analyst failed', error)
     res.status(502).json({ error: 'agent_failed' })
   }
+})
+
+/* ------------------------------ invitations ------------------------------ */
+
+/** Emails the invitee that an invitation arrived. Caller must be the inviter. */
+app.post('/api/invitations/notify', async (req, res) => {
+  const auth = await requireUser(req)
+  if (!auth) {
+    res.status(401).json({ error: 'unauthorized' })
+    return
+  }
+  if (!withinLimit(`invite:${auth.user.id}`, 30, 60_000)) {
+    res.status(429).json({ error: 'rate_limited' })
+    return
+  }
+  const raw = (req.body ?? {}) as { invite_id?: unknown }
+  const inviteId = typeof raw.invite_id === 'string' ? raw.invite_id.trim() : ''
+  if (!inviteId || !admin) {
+    res.json({ sent: false, reason: 'unavailable' })
+    return
+  }
+  const result = await sendInviteReceivedEmail(admin, auth.user.id, inviteId, publicAppUrl)
+  res.json(result)
+})
+
+/** Emails the inviter that their invitation was accepted. Caller must be the invitee. */
+app.post('/api/invitations/accepted', async (req, res) => {
+  const auth = await requireUser(req)
+  if (!auth) {
+    res.status(401).json({ error: 'unauthorized' })
+    return
+  }
+  if (!withinLimit(`inviteok:${auth.user.id}`, 30, 60_000)) {
+    res.status(429).json({ error: 'rate_limited' })
+    return
+  }
+  const raw = (req.body ?? {}) as { invite_id?: unknown }
+  const inviteId = typeof raw.invite_id === 'string' ? raw.invite_id.trim() : ''
+  if (!inviteId || !admin) {
+    res.json({ sent: false, reason: 'unavailable' })
+    return
+  }
+  const result = await sendInviteAcceptedEmail(admin, auth.user.id, inviteId, publicAppUrl)
+  res.json(result)
 })
 
 app.post('/api/agents/project-assistant', async (req, res) => {
