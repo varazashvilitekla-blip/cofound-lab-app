@@ -498,6 +498,16 @@ export function Room() {
               </p>
             </section>
 
+            {(room.status === 'review' || room.status === 'closed' || room.daysLeft <= 0) && (
+              <Link
+                to={`/room/${room.id}/review`}
+                className="mx-4 mt-3 flex items-center justify-between rounded-2xl border border-brand/40 bg-brand/5 px-4 py-3"
+              >
+                <span className="text-sm font-semibold text-brand">{t('room.review_cta')}</span>
+                <span aria-hidden className="text-brand">→</span>
+              </Link>
+            )}
+
             {room.stressActive ? (
               <div className="mx-4 mt-3 flex items-start gap-2 rounded-2xl bg-amber-50 p-3">
                 <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-amber-600" />

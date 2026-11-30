@@ -4,6 +4,7 @@ import { Pencil, Sparkles } from 'lucide-react'
 import { useProfile } from '../context/ProfileProvider'
 import { t } from '../i18n'
 import { ProfileAssistant } from '../components/profile/ProfileAssistant'
+import { ProfileHistorySection } from '../components/profile/ProfileHistory'
 import { Avatar, SectionCard } from '../components/profile/fields'
 import { normalizeDraft } from '../../shared/profile-schema'
 
@@ -155,6 +156,8 @@ export function MyProfile() {
           </div>
         </SectionCard>
       ) : null}
+
+      <ProfileHistorySection userId={profile.id} isSelf />
 
       <SectionCard title={t('profile.metrics')}>
         <div className="grid grid-cols-3 gap-2 text-center">

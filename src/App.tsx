@@ -13,7 +13,8 @@ import { ForgotPassword } from './screens/auth/ForgotPassword'
 import { ResetPassword } from './screens/auth/ResetPassword'
 import { AuthCallback } from './screens/auth/AuthCallback'
 import { LegalPage } from './screens/LegalPage'
-import { Placeholder } from './screens/Placeholder'
+import { Notifications } from './screens/Notifications'
+import { Review } from './screens/Review'
 import { Projects } from './screens/Projects'
 import { Room } from './screens/Room'
 import { Discover } from './screens/Discover'
@@ -116,13 +117,11 @@ export function App() {
               <Route path="/chat/:matchId" element={<ChatThread />} />
               <Route path="/projects" element={<Projects />} />
               <Route path="/room/:roomId" element={<Room />} />
+              <Route path="/room/:roomId/review" element={<Review />} />
               <Route path="/me" element={<MyProfile />} />
               <Route path="/profile" element={<MyProfile />} />
               <Route path="/profile/edit" element={<ProfileEdit />} />
-              <Route
-                path="/notifications"
-                element={<Placeholder titleKey="placeholder.notifications" />}
-              />
+              <Route path="/notifications" element={<Notifications />} />
               <Route path="/settings" element={<Settings />} />
             </Route>
           </Route>
