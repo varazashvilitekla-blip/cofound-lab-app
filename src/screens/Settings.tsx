@@ -231,10 +231,10 @@ export function Settings() {
 
       <SectionCard title={t('settings.legal')}>
         <div className="flex flex-col gap-2 text-sm">
-          <Link className="text-brand underline" to="/legal/terms">
-            {t('legal.terms')}
+          <Link className="text-brand underline" to="/rules">
+            {t('legal.rules')}
           </Link>
-          <Link className="text-brand underline" to="/legal/privacy">
+          <Link className="text-brand underline" to="/privacy">
             {t('legal.privacy')}
           </Link>
         </div>
