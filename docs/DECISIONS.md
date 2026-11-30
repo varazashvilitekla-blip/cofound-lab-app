@@ -84,3 +84,41 @@ Replaces the spec's Resend integration entirely.
   it is true, so the wizard cannot be re-entered by URL.
 - **Account deletion** is a server route (`DELETE /api/account`) using the
   service role, because `auth.users` is not reachable with the anon key.
+
+## 2026-11-30 — Migration ordering + profile bootstrap (Phase 2 follow-up)
+
+- **Every migration must run cleanly top-to-bottom on an empty database.** `0002`
+  opens with `set check_function_bodies = off;` because its SQL-language helper
+  functions reference `public.profiles` before the table is created; without it
+  the first run aborts with `42P01 relation "public.profiles" does not exist`.
+  Tables are created before any helper that reads them, and no migration depends
+  on statements that appear later in the same file.
+- **Profile save is an upsert keyed on `auth.uid()`** (`save_my_profile(jsonb)`,
+  migration `0004`). Accounts created before the signup trigger existed have no
+  `profiles` row; the RPC inserts in that case instead of failing, and the client
+  never sends an `id`. `0004` also backfills a row for every existing
+  `auth.users` row that lacks one and re-asserts `on_auth_user_created`.
+
+## 2026-11-30 — Phase 3 implementation notes
+
+- **All discovery and match writes go through security-definer RPCs** (migration
+  `0005`): `discover_deck`, `swipe_profile`, `undo_last_swipe`, `my_matches`,
+  `report_user`, `block_user`. The browser never reads another user's row, never
+  sees another user's email and cannot forge a match — the second like creates
+  the `matches` row inside the same transaction.
+- **Deck exclusions** are applied in SQL, not in the client: own profile, paused
+  or hidden profiles, incomplete profiles, anything already swiped, and anyone in
+  a block relationship either way. Filters (roles, goal, hours, skills, city,
+  remote) are passed as `jsonb` and applied with `coalesce` so an empty filter
+  means "no constraint".
+- **Undo** deletes only the caller's most recent swipe (`swiper = auth.uid()`),
+  so it can never remove someone else's decision.
+- **Chat** reads through `my_matches()` and `my_match_detail()`; messages are
+  inserted directly by the sender under the existing RLS policy (member of the
+  match only) and delivered by the realtime publication enabled in `0005`. The
+  conversation list subscribes without a filter, so RLS decides which rows
+  arrive; a thread subscribes with `match_id=eq.<id>`.
+- **Report / block** are available from the swipe card menu and from a chat
+  thread. Blocking also removes the pair from the deck in both directions.
+- **Demo profiles** (from `0003`) are what the deck shows until real users join,
+  which is why Discover is testable immediately after `0005` runs.

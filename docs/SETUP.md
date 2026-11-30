@@ -48,18 +48,32 @@ Project: **cofound-lab** (already connected to this branch in Settings).
 ### 2.1 Apply the migrations (in this order)
 
 Run these files in the Supabase **SQL Editor** (or `supabase db push` if you use
-the CLI). All three are idempotent, so re-running them is safe.
+the CLI), top to bottom. All of them are idempotent, so re-running them is safe,
+and each one is self-contained: it must run cleanly on an empty database.
+
+> **Ordering rule:** every migration runs top-to-bottom without assuming a
+> previous statement created something it needs. `0002` therefore starts with
+> `set check_function_bodies = off;` — its SQL-language helpers reference
+> `public.profiles` before that table exists, and without the flag a fresh run
+> fails with `42P01 relation "public.profiles" does not exist`.
 
 | # | File | What it does |
 | --- | --- | --- |
 | 1 | `supabase/migrations/0001_phase1_otp_attempts.sql` | `public.otp_attempts`: server-side counter of wrong 6-digit codes. RLS on, **no policies**; only the service role (our Node server) can read or write it. |
 | 2 | `supabase/migrations/0002_phase2_schema_rls.sql` | Every table from spec §10 with RLS: `profiles`, `swipes`, `matches`, `blocks`, `reports`, `conversations`, `messages`, `sprints`, `sprint_members`, `tasks`, `task_assignments`, `reviews`, `notifications`, `ai_threads`, `ai_messages`, `task_templates`. Also the membership helper functions, the `avatars` storage bucket and its policies. |
 | 3 | `supabase/migrations/0003_phase2_seed.sql` | 10 demo profiles (with `auth.users` rows that have no password and cannot sign in) and the 5 task templates from spec §9. |
+| 4 | `supabase/migrations/0004_profile_backfill_upsert.sql` | Backfills a `profiles` row for every `auth.users` row that lacks one (accounts created before the signup trigger existed), re-asserts the `on_auth_user_created` trigger, and adds `save_my_profile(jsonb)` — an upsert keyed on `auth.uid()`. |
+| 5 | `supabase/migrations/0005_phase3_discover_chat.sql` | Phase 3 RPCs: `discover_deck`, `swipe_profile` (creates the match on a mutual like), `undo_last_swipe`, `my_matches`, `my_match_detail`, `report_user`, `block_user`, `unblock_user`; enables the realtime publication for `messages` and `matches`. |
 
-> **Status:** `0001` is applied. I could **not** apply `0002`/`0003` for you —
-the Supabase connection in Settings answers `401` ("sign in again") to the
-management API. Either re-authorize under **Settings → Supabase**, or paste the
-two files into the SQL editor in the order above.
+> **Status:** `0001`–`0003` are applied (22 tables, 10 demo profiles, 5 task
+templates). `0004` and `0005` still need to run — the Supabase connection in
+Settings answers `401` ("sign in again") to the management API, so I cannot
+apply them for you. Paste the two files into the SQL editor in the order above,
+or re-authorize under **Settings → Supabase** and I will apply them next round.
+>
+> Until `0004` runs, an account created before the schema existed has no
+> `profiles` row, so onboarding cannot save. `0005` is required for Discover,
+> Matches and chat.
 
 ### 2.2 Authentication → URL configuration
 
