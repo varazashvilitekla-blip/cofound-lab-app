@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { useTranslation } from '../i18n'
+import { t } from '../i18n'
 import {
   fetchNotifications,
   markAllNotificationsRead,
@@ -26,7 +26,6 @@ function timeLabel(iso: string): string {
 }
 
 export function Notifications() {
-  const { t } = useTranslation()
   const { roomId } = useParams<{ roomId?: string }>()
   const [items, setItems] = useState<AppNotification[]>([])
   const [loading, setLoading] = useState(true)

@@ -9,6 +9,7 @@ import { AgentInputError, confirmProfileSave, handleProfileAssistant } from './a
 import { changePlan, designPlan, PlanError } from './agents/task-designer'
 import { askProjectAssistant } from './agents/project-assistant'
 import { isVoiceConfigured, transcribeAudio, VoiceError } from './agents/deepgram'
+import { analyzeProfile, AnalystError } from './agents/profile-analyst'
 import { runScheduler } from './scheduler'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -395,6 +396,34 @@ app.post('/api/rooms/plan-change', async (req, res) => {
 })
 
 /** Agent 3: room assistant, text or voice transcript. */
+/** Agent 4: deterministic metrics + optional short summary for the caller's own profile. */
+app.post('/api/agents/profile-analyst', async (req, res) => {
+  const auth = await requireUser(req)
+  if (!auth) {
+    res.status(401).json({ error: 'unauthorized' })
+    return
+  }
+  if (!withinLimit(`analyst:${auth.user.id}`, 6, 60_000)) {
+    res.status(429).json({ error: 'rate_limited' })
+    return
+  }
+  try {
+    const result = await analyzeProfile({
+      client: userClient(auth.token),
+      admin,
+      userId: auth.user.id,
+    })
+    res.json(result)
+  } catch (error) {
+    if (error instanceof AnalystError) {
+      res.status(error.status).json({ error: error.code })
+      return
+    }
+    console.error('[server] profile-analyst failed', error)
+    res.status(502).json({ error: 'agent_failed' })
+  }
+})
+
 app.post('/api/agents/project-assistant', async (req, res) => {
   const auth = await requireUser(req)
   if (!auth) {
