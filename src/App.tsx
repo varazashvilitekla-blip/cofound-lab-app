@@ -14,6 +14,10 @@ import { ResetPassword } from './screens/auth/ResetPassword'
 import { AuthCallback } from './screens/auth/AuthCallback'
 import { LegalPage } from './screens/LegalPage'
 import { Placeholder } from './screens/Placeholder'
+import { Discover } from './screens/Discover'
+import { Matches } from './screens/Matches'
+import { Chat } from './screens/Chat'
+import { ChatThread } from './screens/ChatThread'
 import { Onboarding } from './screens/Onboarding'
 import { MyProfile } from './screens/MyProfile'
 import { ProfileEdit } from './screens/ProfileEdit'
@@ -104,9 +108,10 @@ export function App() {
           <Route element={<ProtectedShell />}>
             <Route path="/onboarding" element={<OnboardingRoute />} />
             <Route element={<RequireProfile />}>
-              <Route path="/discover" element={<Placeholder titleKey="tabs.discover" />} />
-              <Route path="/matches" element={<Placeholder titleKey="tabs.matches" />} />
-              <Route path="/chat" element={<Placeholder titleKey="tabs.chat" />} />
+              <Route path="/discover" element={<Discover />} />
+              <Route path="/matches" element={<Matches />} />
+              <Route path="/chat" element={<Chat />} />
+              <Route path="/chat/:matchId" element={<ChatThread />} />
               <Route path="/projects" element={<Placeholder titleKey="tabs.projects" />} />
               <Route path="/me" element={<MyProfile />} />
               <Route path="/profile" element={<MyProfile />} />

@@ -28,7 +28,7 @@ export function Chat() {
   // New matches and new messages both change the previews.
   useEffect(() => {
     const offMatches = subscribeToMatches(() => void load())
-    const offMessages = subscribeToMessages('*', () => void load())
+    const offMessages = subscribeToMessages(null, () => void load())
     return () => {
       offMatches()
       offMessages()

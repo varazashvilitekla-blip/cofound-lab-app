@@ -104,13 +104,17 @@ export async function sendMessage(
  * so a user only receives messages from matches they belong to.
  */
 export function subscribeToMessages(
-  matchId: string,
+  matchId: string | null,
   onInsert: (message: ChatMessage) => void,
 ): () => void {
   if (!supabase) return () => {}
-  const channel = supabase
-    .channel(`messages:${matchId}`)
-    .on(
+  const channel = supabase.channel(`messages:${matchId ?? 'all'}`)
+
+  // One conversation, or every conversation the user may read (RLS applies to
+  // the realtime stream, so an unfiltered subscription still only delivers
+  // messages from matches the user belongs to).
+  if (matchId) {
+    channel.on(
       'postgres_changes',
       { event: 'INSERT', schema: 'public', table: 'messages', filter: `match_id=eq.${matchId}` },
       (payload) => {
@@ -118,7 +122,18 @@ export function subscribeToMessages(
         if (message) onInsert(message)
       },
     )
-    .subscribe()
+  } else {
+    channel.on(
+      'postgres_changes',
+      { event: 'INSERT', schema: 'public', table: 'messages' },
+      (payload) => {
+        const message = normalizeMessage(payload.new)
+        if (message) onInsert(message)
+      },
+    )
+  }
+
+  channel.subscribe()
 
   return () => {
     void supabase?.removeChannel(channel)
