@@ -38,6 +38,8 @@
   "auth.signup.password_label": "პაროლი",
   "auth.signup.password_hint": "მინიმუმ 8 სიმბოლო.",
   "auth.signup.terms": "ვეთანხმები წესებს და კონფიდენციალურობის პოლიტიკას",
+  "auth.signup.terms_prefix": "ვეთანხმები",
+  "auth.signup.terms_and": "და",
   "auth.signup.terms_required": "დაეთანხმე წესებს და კონფიდენციალურობის პოლიტიკას.",
   "auth.signup.submit": "ანგარიშის შექმნა",
   "auth.signup.have_account": "უკვე გაქვს ანგარიში?",
@@ -75,6 +77,9 @@
   "auth.reset.submit": "პაროლის შენახვა",
   "auth.reset.mismatch": "პაროლები არ ემთხვევა.",
 
+  "auth.password.show": "პაროლის ჩვენება",
+  "auth.password.hide": "პაროლის დამალვა",
+
   "auth.google_loading": "მიმდინარეობს გადამისამართება",
   "auth.callback.working": "მიმდინარეობს შესვლა",
   "auth.callback.failed": "შესვლა ვერ დასრულდა. სცადე თავიდან.",
@@ -90,6 +95,8 @@
   "placeholder.title": "მალე დაემატება",
   "placeholder.body": "ეს ეკრანი შემდეგ ფაზაში აეწყობა.",
   "placeholder.onboarding": "ონბორდინგი",
+  "placeholder.notifications": "შეტყობინებები",
+  "placeholder.settings": "პარამეტრები",
 
   "rules.title": "წესები",
   "rules.body": "CoFound Lab აკავშირებს ადამიანებს საცდელი პროექტისთვის. პატივი ეცი სხვის დროს, არ გაავრცელე სხვისი იდეა და პირადი ინფორმაცია. შეურაცხმყოფელი ან მატყუარა პროფილი იშლება. სრული წესები დაემატება გამოშვებამდე.",

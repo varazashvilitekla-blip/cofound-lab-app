@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, type ClipboardEvent, type KeyboardEvent } from 'react'
 import { CODE_LENGTH } from '../../lib/api'
 
 export interface CodeInputProps {
@@ -33,7 +33,7 @@ export function CodeInput({ value, onChange, disabled, invalid, autoFocus }: Cod
     focusBox(next.length)
   }
 
-  const handleKeyDown = (index: number, event: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDown = (index: number, event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Backspace') {
       event.preventDefault()
       if (value[index]) {
@@ -54,7 +54,7 @@ export function CodeInput({ value, onChange, disabled, invalid, autoFocus }: Cod
     }
   }
 
-  const handlePaste = (event: React.ClipboardEvent<HTMLInputElement>) => {
+  const handlePaste = (event: ClipboardEvent<HTMLInputElement>) => {
     const clean = event.clipboardData.getData('text').replace(/\D/g, '')
     if (!clean) return
     event.preventDefault()
