@@ -22,7 +22,8 @@ export function Projects() {
     try {
       const [roomList, inviteList] = await Promise.all([fetchRooms(), fetchInvites()])
       setRooms(roomList)
-      setInvites(inviteList.filter((invite) => invite.status === 'pending'))
+      // Only invitations addressed to me can be accepted or declined here.
+      setInvites(inviteList.filter((invite) => invite.status === 'pending' && !invite.outgoing))
       setFailed(false)
     } catch {
       setFailed(true)

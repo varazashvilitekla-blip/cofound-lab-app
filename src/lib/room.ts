@@ -7,7 +7,8 @@ const db = supabase as SupabaseClient
 /** Phase 4: trial project rooms (SPEC §7) — reads and writes go through RPCs/RLS. */
 
 export type TaskStatus = 'todo' | 'doing' | 'done'
-export type RoomStatus = 'planning' | 'active' | 'finished' | 'cancelled'
+// Mirrors the sprints.status check constraint (0002).
+export type RoomStatus = 'planning' | 'active' | 'review' | 'closed'
 
 export interface TaskComment {
   id: string

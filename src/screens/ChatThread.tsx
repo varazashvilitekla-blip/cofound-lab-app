@@ -79,7 +79,7 @@ export function ChatThread() {
         if (!cancelled) {
           setInvite(list.find((item) => item.matchId === matchId && item.status === 'pending') ?? null)
           // A match can only have one open trial project (room_invite_create raises room_exists).
-          setActiveRoomId(rooms.find((room) => room.matchId === matchId && !['closed', 'finished', 'cancelled'].includes(room.status as string))?.id ?? null)
+          setActiveRoomId(rooms.find((room) => room.matchId === matchId && room.status !== 'closed')?.id ?? null)
         }
       } catch {
         // The invitation strip is optional; a failure must not block the chat.

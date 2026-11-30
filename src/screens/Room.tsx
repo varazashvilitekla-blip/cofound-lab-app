@@ -502,10 +502,7 @@ export function Room() {
               </p>
             </section>
 
-            {(String(room.status) === 'review' ||
-              String(room.status) === 'closed' ||
-              String(room.status) === 'finished' ||
-              room.daysLeft <= 0) && (
+            {(room.status === 'review' || room.status === 'closed' || room.daysLeft <= 0) && (
               <Link
                 to={`/room/${room.id}/review`}
                 className="mx-4 mt-3 flex items-center justify-between rounded-2xl border border-brand/40 bg-brand/5 px-4 py-3"

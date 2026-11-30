@@ -222,7 +222,7 @@ const TOOLS: ToolDefinition[] = [
     type: 'function',
     function: {
       name: 'list_task_templates',
-      description: 'Reusable task templates from the library (title, instruction, hours).',
+      description: 'Trial-project templates from the library (area, title, summary, stages). Pick one that fits the team and the room goal.',
       parameters: { type: 'object', properties: {}, additionalProperties: false },
     },
   },
@@ -347,7 +347,7 @@ async function generatePlan(args: {
   try {
     const { data } = await args.client
       .from('task_templates')
-      .select('title, instruction, hours, area')
+      .select('id, area, title, summary, stages')
       .limit(20)
     templates = Array.isArray(data) ? (data as Array<Record<string, unknown>>) : []
   } catch {

@@ -45,9 +45,10 @@ export function isGroqConfigured(): boolean {
 /** Preferred model first, then stable fallbacks if the account lost access to it. */
 function candidateModels(): string[] {
   const preferred = process.env.GROQ_MODEL?.trim()
-  const list = preferred
-    ? [preferred, 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant']
-    : ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant']
+  // gpt-oss-120b/20b are the models the Colab agents run on with this Groq account;
+  // the llama models stay as a last resort.
+  const defaults = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'llama-3.3-70b-versatile']
+  const list = preferred ? [preferred, ...defaults] : defaults
   return [...new Set(list)]
 }
 
@@ -93,7 +94,9 @@ export async function groqChat(
       const body = await response.text().catch(() => '')
       lastError = new GroqError(`groq_${response.status}: ${body.slice(0, 300)}`, response.status)
       // 404/400/422 usually mean this model is unavailable for the account.
-      if (response.status === 404 || response.status === 400 || response.status === 422) continue
+      // 404/400/422: model unavailable for the account; 429: this model's free-tier
+      // limit is used up, so the next (smaller) model may still answer.
+      if ([400, 404, 422, 429].includes(response.status)) continue
       throw lastError
     }
 

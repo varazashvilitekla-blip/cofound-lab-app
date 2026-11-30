@@ -120,6 +120,10 @@ export async function runScheduler(admin: SupabaseClient): Promise<SchedulerResu
   if (error) throw new Error(`claim_failed: ${error.message}`)
   if (claimed !== true) return { key, ran: false, emails: 0, failed: 0, skipped: 'already_ran' }
 
+  // Swipe invitations older than 14 days become 'expired' (0009). Failure must not stop the emails.
+  const expired = await admin.rpc('expire_invitations')
+  if (expired.error) console.warn('[scheduler] expire_invitations failed:', expired.error.message)
+
   const base = appUrl()
   const [reminders, stress, inactive, invites] = await Promise.all([
     rows<ReminderRow>(admin, 'sched_task_reminders'),
