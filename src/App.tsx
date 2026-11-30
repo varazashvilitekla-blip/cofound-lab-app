@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Navigate, Outlet, Route, Routes, useNavigate } from 'react-router'
 import { Bell, Settings as SettingsIcon } from 'lucide-react'
 import { PhoneFrame } from './components/PhoneFrame'
@@ -5,6 +6,7 @@ import { Splash } from './components/Splash'
 import { TabBar, TopBar } from './components/TabBar'
 import { IconButton } from './components/ui/IconButton'
 import { useAuth } from './context/AuthProvider'
+import { fetchIncomingInvitations, subscribeToInvitations } from './lib/invitations'
 import { Welcome } from './screens/Welcome'
 import { SignUp } from './screens/auth/SignUp'
 import { SignIn } from './screens/auth/SignIn'
@@ -32,6 +34,26 @@ import { t } from './i18n'
 function ProtectedShell() {
   const { session, loading } = useAuth()
   const navigate = useNavigate()
+  const [invites, setInvites] = useState(0)
+
+  // Pending invitations drive the badge on the Matches tab, live.
+  useEffect(() => {
+    if (!session) return
+    let alive = true
+    const refresh = () => {
+      fetchIncomingInvitations()
+        .then((rows) => {
+          if (alive) setInvites(rows.length)
+        })
+        .catch(() => undefined)
+    }
+    refresh()
+    const stop = subscribeToInvitations(refresh)
+    return () => {
+      alive = false
+      stop()
+    }
+  }, [session])
 
   if (loading) return <Splash />
   if (!session) return <Navigate to="/" replace />
@@ -53,7 +75,7 @@ function ProtectedShell() {
       <main className="flex-1 overflow-y-auto">
         <Outlet />
       </main>
-      <TabBar />
+      <TabBar badges={{ matches: invites }} />
     </>
   )
 }
