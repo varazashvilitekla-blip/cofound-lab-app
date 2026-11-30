@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { t } from '../i18n'
+import { t, type TranslationKey } from '../i18n'
 import {
   fetchNotifications,
   markAllNotificationsRead,
@@ -91,7 +91,7 @@ export function Notifications() {
                 className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${item.read_at ? 'bg-line' : 'bg-brand'}`}
               />
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-ink">{t(key)}</span>
+                <span className="block text-sm font-semibold text-ink">{t(key as TranslationKey)}</span>
                 <span className="mt-0.5 block text-xs text-muted">{timeLabel(item.created_at)}</span>
               </span>
             </div>
