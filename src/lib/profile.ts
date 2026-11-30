@@ -24,11 +24,13 @@ export interface Profile extends ProfileDraft {
   ai_summary: string | null
   metrics: ProfileMetrics
   email_prefs: EmailPrefs
+  /** Saved discover filters (shape validated in lib/discover.ts). */
+  filters: Record<string, unknown>
   created_at: string
 }
 
 export const PROFILE_COLUMNS =
-  'id, name, email, photo_url, role, skills, looking_for, goal, hours, city, languages, bio, interests, linkedin, portfolio, is_complete, is_paused, is_hidden, is_admin, show_traits, ai_summary, metrics, email_prefs, created_at'
+  'id, name, email, photo_url, role, skills, looking_for, goal, hours, city, languages, bio, interests, linkedin, portfolio, is_complete, is_paused, is_hidden, is_admin, show_traits, ai_summary, metrics, email_prefs, filters, created_at'
 
 function normalizePrefs(raw: unknown): EmailPrefs {
   const source = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
@@ -52,6 +54,9 @@ export function normalizeProfile(row: Record<string, unknown>): Profile {
     ai_summary: typeof row.ai_summary === 'string' ? row.ai_summary : null,
     metrics: (row.metrics && typeof row.metrics === 'object' ? row.metrics : {}) as ProfileMetrics,
     email_prefs: normalizePrefs(row.email_prefs),
+    filters: (row.filters && typeof row.filters === 'object'
+      ? (row.filters as Record<string, unknown>)
+      : {}),
     created_at: typeof row.created_at === 'string' ? row.created_at : '',
   }
 }
