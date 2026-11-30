@@ -22,7 +22,7 @@ export function ProfileHistorySection({ userId, isSelf }: { userId: string; isSe
       try {
         // Agent 4 runs for the signed-in user's own profile only.
         if (isSelf) {
-          const { data: session } = await supabase.auth.getSession()
+          const { data: session } = (await supabase?.auth.getSession()) ?? { data: { session: null } }
           const token = session.session?.access_token
           if (token) {
             await fetch('/api/agents/profile-analyst', {
