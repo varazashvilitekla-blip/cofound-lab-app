@@ -139,3 +139,7 @@ Dropped from the plan: admin panel, Pro placeholder, sponsor slot, and all Phase
 ## 2026-11-30 — Voice input for Agent 3 (Phase 4 addition)
 
 MediaRecorder in the room AI tab (audio/webm; audio/mp4 fallback for iOS Safari), max 60 s with visible timer and red recording dot. The blob goes to `POST /api/agents/transcribe` (auth required, room member, max 10 MB), which calls Deepgram pre-recorded REST (`model=nova-3`, `language=ka`, `smart_format=true`). `DEEPGRAM_API_KEY` is server-side only and never reaches the client; `/api/health` reports `voice:true/false`. The transcript is shown in the user's bubble with a mic icon, the same tool is exposed to the agent as `transcribe_voice`, and the agent starts a voice reply with `გავიგე: <transcript>`.
+
+## 2026-11-30 — Phase 5 delivered (reduced scope)
+
+Built exactly the reduced list: 8-question double-blind review (confirm dialog before sending, no edit after sending, received reviews unlock when all members submitted or 7 days after the end date, one public reply per received review), then the joint decision (both yes → partnership, otherwise a new-match CTA; history stays either way), Agent 4 Profile Analyst ( in SQL is the only source of numbers; the model writes a 2–3 sentence summary and only runs when  = at least two completed sprints), collaboration history + metrics on the profile honouring , and the in-app notifications list. Admin panel, Pro placeholder, sponsor slot and Phase 6 polish stay dropped.

@@ -64,6 +64,8 @@ and each one is self-contained: it must run cleanly on an empty database.
 | 3 | `supabase/migrations/0003_phase2_seed.sql` | 10 demo profiles (with `auth.users` rows that have no password and cannot sign in) and the 5 task templates from spec §9. |
 | 4 | `supabase/migrations/0004_profile_backfill_upsert.sql` | Backfills a `profiles` row for every `auth.users` row that lacks one (accounts created before the signup trigger existed), re-asserts the `on_auth_user_created` trigger, and adds `save_my_profile(jsonb)` — an upsert keyed on `auth.uid()`. |
 | 5 | `supabase/migrations/0005_phase3_discover_chat.sql` | Phase 3 RPCs: `discover_deck`, `swipe_profile` (creates the match on a mutual like), `undo_last_swipe`, `my_matches`, `my_match_detail`, `report_user`, `block_user`, `unblock_user`; enables the realtime publication for `messages` and `matches`. |
+| 6 | `supabase/migrations/0006_phase4_rooms_agents.sql` | Phase 4 room tables (room_invites, sprints, tasks, task_comments, room_messages, room_files), plan store with the 3-change limit, both-member confirmation, room RPCs and the private `room-files` bucket. |
+| 7 | `supabase/migrations/0007_phase5_reviews_decisions.sql` | Phase 5: `review_state`, `submit_review`, `add_review_comment`, `submit_decision`, deterministic `compute_profile_metrics`, `profile_history` with the visibility rules, and notification fan-out. |
 
 > **Status:** `0001`–`0003` are applied (22 tables, 10 demo profiles, 5 task
 templates). `0004` and `0005` still need to run — the Supabase connection in
@@ -265,6 +267,7 @@ Apply the migrations in this exact order in the Supabase SQL editor (each file i
    4. 0004_profile_backfill_upsert.sql
    5. 0005_phase3_discover_chat.sql
    6. 0006_phase4_rooms_agents.sql
+   7. 0007_phase5_reviews_decisions.sql
 
 `0006_phase4_rooms_agents.sql` creates the room tables (room_invites, sprints, tasks, task_comments, room_messages, room_files), the plan store with the 3-change limit, both-member confirmation, the room RPCs used by the UI and the private `room-files` storage bucket.
 
@@ -280,3 +283,7 @@ Apply the migrations in this exact order in the Supabase SQL editor (each file i
 ### Scheduler
 
 The server runs an hourly tick that only sends what it has not sent for the current hour (claim_notification makes each run idempotent): task reminders, the stress-moment notice, inactive-project nudges and invitation reminders. Nothing needs to be configured in Supabase — it starts with the server when the service-role key is present.
+
+## Phase 5 — reviews, decision, history, notifications
+
+Run `0007_phase5_reviews_decisions.sql` after `0006`. It adds no new tables: it puts the review lifecycle on the existing `reviews`, `review_comments`, `decisions` and `notifications` tables from `0002`, plus the deterministic metric functions. Reviews unlock for the reviewee when every member has submitted or 7 days after the sprint end date, a review can never be edited (no update/delete policy exists), and the joint decision opens only after you submit your own review. Agent 4 needs `GROQ_API_KEY`; without it the metrics are still computed and only the summary is skipped.
