@@ -4,6 +4,7 @@ export type TranslationKey = keyof typeof ka
 export type TranslationVars = Record<string, string | number>
 
 const dictionaries: Record<string, Record<string, string>> = { ka }
+
 export const DEFAULT_LOCALE = 'ka'
 export const SUPPORTED_LOCALES = ['ka'] as const
 
@@ -18,22 +19,17 @@ export function getLocale(): string {
 }
 
 /**
- * Look up a Georgian string by key. Every visible string in the app goes
- * through this function so an English dictionary can be added later.
+ * Look up a UI string. Every visible string lives in ka.json — no hard-coded
+ * copy in components. Unknown keys return the key so a missing translation is
+ * obvious during development.
  */
 export function t(key: TranslationKey, vars?: TranslationVars): string {
   const dictionary = dictionaries[activeLocale] ?? dictionaries[DEFAULT_LOCALE]
-  let value = dictionary[key] ?? dictionaries[DEFAULT_LOCALE][key] ?? key
+  const template = dictionary[key] ?? key
+  if (!vars) return template
 
-  if (vars) {
-    for (const [name, replacement] of Object.entries(vars)) {
-      value = value.split(`{${name}}`).join(String(replacement))
-    }
-  }
-
-  return value
-}
-
-export function useI18n(): { t: typeof t; locale: string } {
-  return { t, locale: activeLocale }
+  return template.replace(/\{(\w+)\}/g, (match, name: string) => {
+    const value = vars[name]
+    return value === undefined ? match : String(value)
+  })
 }
