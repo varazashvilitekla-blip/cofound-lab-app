@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router'
 import { Compass, FolderKanban, Heart, MessageCircle, User } from 'lucide-react'
 import { t, type TranslationKey } from '../i18n'
+import { Logo } from './Logo'
 
 interface TabDefinition {
   to: string
@@ -61,7 +63,7 @@ export function TabBar({ badges = {} }: { badges?: TabBadges }) {
   )
 }
 
-export function TopBar({ left, right }: { left?: React.ReactNode; right?: React.ReactNode }) {
+export function TopBar({ left, right }: { left?: ReactNode; right?: ReactNode }) {
   return (
     <header className="relative z-10 flex h-14 shrink-0 items-center justify-between border-b border-ink/10 bg-bg/90 px-2 backdrop-blur">
       <div className="flex min-w-tap items-center">{left}</div>
@@ -76,5 +78,3 @@ export function TopBar({ left, right }: { left?: React.ReactNode; right?: React.
     </header>
   )
 }
-
-import { Logo } from './Logo'
