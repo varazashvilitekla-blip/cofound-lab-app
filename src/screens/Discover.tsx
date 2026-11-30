@@ -29,6 +29,20 @@ interface MatchState {
   other: Profile
 }
 
+/**
+ * Georgian message for a failed RPC. The deck used to fail silently (an empty
+ * deck looked like "no more profiles"), so every RPC error now surfaces as a
+ * visible toast.
+ */
+function rpcErrorMessage(err: unknown): string {
+  const code = err instanceof Error ? err.message : ''
+  if (code.includes('not_authenticated') || code.includes('JWT') || code.includes('jwt')) {
+    return t('discover.error_session')
+  }
+  if (code.includes('blocked')) return t('discover.error_blocked')
+  return t('discover.error')
+}
+
 export function Discover() {
   const { profile } = useProfile()
 
@@ -58,7 +72,8 @@ export function Discover() {
       setIndex(0)
       setExhausted(page.length < DECK_PAGE_SIZE)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'load_failed')
+      setError(rpcErrorMessage(err))
+      setToast(rpcErrorMessage(err))
     } finally {
       setLoading(false)
     }
@@ -85,7 +100,9 @@ export function Discover() {
         setExhausted(page.length < DECK_PAGE_SIZE)
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'load_failed')
+        if (cancelled) return
+        setError(rpcErrorMessage(err))
+        setToast(rpcErrorMessage(err))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -114,7 +131,8 @@ export function Discover() {
       }
     } catch (err) {
       setIndex((value) => Math.max(0, value - 1))
-      setError(err instanceof Error ? err.message : 'swipe_failed')
+      setError(rpcErrorMessage(err))
+      setToast(rpcErrorMessage(err))
     } finally {
       setBusy(false)
       setNote('')
@@ -131,7 +149,8 @@ export function Discover() {
       await undoProfile(previous.id)
       setIndex((value) => Math.max(0, value - 1))
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'undo_failed')
+      setError(rpcErrorMessage(err))
+      setToast(rpcErrorMessage(err))
     } finally {
       setBusy(false)
     }
@@ -215,6 +234,16 @@ export function Discover() {
           </>
         ) : loading ? (
           <div className="grid h-full place-items-center text-sm text-ink/50">{t('common.loading')}</div>
+        ) : error ? (
+          <div className="grid h-full place-items-center px-4 text-center">
+            <div className="space-y-3">
+              <h2 className="text-lg font-bold text-red-600">{t('discover.error_title')}</h2>
+              <p className="text-sm text-ink/60">{error}</p>
+              <div className="flex justify-center pt-1">
+                <Button onClick={() => void load(filters)}>{t('discover.refresh')}</Button>
+              </div>
+            </div>
+          </div>
         ) : (
           <div className="grid h-full place-items-center px-4 text-center">
             <div className="space-y-3">
@@ -231,9 +260,9 @@ export function Discover() {
         )}
       </div>
 
-      {error ? (
+      {error && current ? (
         <p role="alert" className="px-4 pt-2 text-center text-sm text-red-600">
-          {t('discover.error')}
+          {error}
         </p>
       ) : null}
 
@@ -278,8 +307,9 @@ export function Discover() {
 
       {toast ? (
         <div
-          role="status"
-          className="pointer-events-none fixed inset-x-0 bottom-24 z-30 mx-auto w-fit rounded-full bg-ink px-4 py-2 text-xs font-semibold text-bg"
+          role="alert"
+          aria-live="assertive"
+          className="pointer-events-none fixed inset-x-4 bottom-24 z-30 mx-auto w-fit max-w-full rounded-full bg-red-600 px-4 py-2 text-center text-xs font-semibold text-white shadow-card"
         >
           {toast}
         </div>
