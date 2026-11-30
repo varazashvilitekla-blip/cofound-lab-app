@@ -59,7 +59,7 @@ export async function sendInviteReceivedEmail(
   inviteId: string,
   appUrl: string,
 ): Promise<InviteMailResult> {
-  if (!isMailConfigured()) return { sent: false, reason: 'mail_not_configured' }
+  if (!isMailConfigured) return { sent: false, reason: 'mail_not_configured' }
 
   const { data: swipe } = await admin
     .from('swipes')
@@ -122,7 +122,7 @@ export async function sendInviteAcceptedEmail(
   inviteId: string,
   appUrl: string,
 ): Promise<InviteMailResult> {
-  if (!isMailConfigured()) return { sent: false, reason: 'mail_not_configured' }
+  if (!isMailConfigured) return { sent: false, reason: 'mail_not_configured' }
 
   const { data: swipe } = await admin
     .from('swipes')

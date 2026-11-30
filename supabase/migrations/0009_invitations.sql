@@ -517,3 +517,60 @@ end;
 $$;
 
 commit;
+
+/* ---------------------------------------------------------------------------
+   Manual acceptance test (run AFTER applying this file).
+
+   Paste the block below into the SQL editor with two real auth.users ids.
+   Everything runs inside begin ... rollback, so no real row is kept.
+   It asserts: A likes B -> invitation delivered -> B sees it -> B accepts ->
+   exactly one match row exists -> A got the invite_accepted notification.
+
+-- begin;
+--
+-- do $$
+-- declare
+--   a uuid := 'REPLACE_WITH_AUTH_USER_A';
+--   b uuid := 'REPLACE_WITH_AUTH_USER_B';
+--   invite_id uuid;
+--   result jsonb;
+--   found integer;
+-- begin
+--   -- A likes B: must become a delivered invitation, not a hidden like.
+--   perform set_config('request.jwt.claims',
+--     json_build_object('sub', a::text, 'role', 'authenticated')::text, true);
+--   result := public.swipe_profile(b, 'like', 'მოწვევა ტესტიდან');
+--   if (result ->> 'invited')::boolean is not true then
+--     raise exception 'FAIL: like did not create an invitation: %', result;
+--   end if;
+--   invite_id := (result ->> 'invite_id')::uuid;
+--
+--   -- B sees it in the Matches tab.
+--   perform set_config('request.jwt.claims',
+--     json_build_object('sub', b::text, 'role', 'authenticated')::text, true);
+--   if not exists (select 1 from public.my_invitations() i where i.invite_id = invite_id) then
+--     raise exception 'FAIL: B does not see the invitation';
+--   end if;
+--
+--   -- B accepts: a real match row appears.
+--   result := public.respond_invitation(invite_id, true);
+--   if (result ->> 'matched')::boolean is not true then
+--     raise exception 'FAIL: accept did not create a match: %', result;
+--   end if;
+--   select count(*) into found from public.matches m
+--    where m.user_a = least(a, b) and m.user_b = greatest(a, b);
+--   if found <> 1 then
+--     raise exception 'FAIL: expected 1 match row, found %', found;
+--   end if;
+--
+--   -- A is told about the acceptance.
+--   if not exists (select 1 from public.notifications n
+--                   where n.user_id = a and n.type = 'invite_accepted') then
+--     raise exception 'FAIL: A got no invite_accepted notification';
+--   end if;
+--
+--   raise notice 'PASS: invitation -> visible -> accepted -> match';
+-- end $$;
+--
+-- rollback;
+--------------------------------------------------------------------------- */
