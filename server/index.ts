@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import express from 'express'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
@@ -8,6 +9,8 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const distDir = path.resolve(here, '../dist')
 
 const supabaseUrl = process.env.SUPABASE_URL?.trim() ?? ''
+const supabaseAnonKey = process.env.SUPABASE_ANON_KEY?.trim() ?? ''
+const publicAppUrl = (process.env.APP_URL?.trim() ?? '').replace(/\/+$/, '')
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ?? ''
 
 /** Service-role client: server only, bypasses RLS for the attempt counter. */
@@ -133,6 +136,28 @@ app.post('/api/auth/attempt', async (req, res) => {
 })
 
 /* ---------------------------- static frontend ---------------------------- */
+const indexHtmlPath = path.join(distDir, 'index.html')
+let indexHtml: string | null = null
+
+/** index.html with the public Supabase config injected at request time. */
+function renderIndex(): string | null {
+  if (indexHtml) return indexHtml
+
+  try {
+    const raw = readFileSync(indexHtmlPath, 'utf8')
+    const config = JSON.stringify({
+      supabaseUrl,
+      supabaseAnonKey,
+      appUrl: publicAppUrl,
+    }).replace(/</g, '\\u003c')
+    indexHtml = raw.replace('</head>', `<script>window.__APP_CONFIG__=${config}</script></head>`)
+    return indexHtml
+  } catch (error) {
+    console.error('[server] cannot read index.html:', (error as Error).message)
+    return null
+  }
+}
+
 app.use(
   express.static(distDir, {
     index: false,
@@ -153,7 +178,14 @@ app.use((req, res, next) => {
     res.status(404).json({ error: 'not_found' })
     return
   }
-  res.sendFile(path.join(distDir, 'index.html'))
+
+  const html = renderIndex()
+  if (!html) {
+    res.status(503).type('text').send('Frontend bundle is missing. Run `npm run build`.')
+    return
+  }
+  res.setHeader('Cache-Control', 'no-store')
+  res.type('html').send(html)
 })
 
 const port = Number(process.env.PORT ?? 3000)
