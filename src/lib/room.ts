@@ -1,4 +1,8 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from './supabase'
+
+/** Room screens only render when Supabase is configured, so bind once. */
+const db = supabase as SupabaseClient
 
 /** Phase 4: trial project rooms (SPEC §7) — reads and writes go through RPCs/RLS. */
 
@@ -178,7 +182,7 @@ function mapDetail(raw: unknown): RoomDetail {
 }
 
 export async function fetchRoom(sprintId: string): Promise<RoomDetail> {
-  const { data, error } = await supabase.rpc('room_detail', { p_sprint: sprintId })
+  const { data, error } = await db.rpc('room_detail', { p_sprint: sprintId })
   if (error) fail(error, 'room_unavailable')
   const detail = mapDetail(data)
   if (!detail.id) throw new RoomError('room_unavailable')
@@ -186,7 +190,7 @@ export async function fetchRoom(sprintId: string): Promise<RoomDetail> {
 }
 
 export async function fetchRooms(): Promise<RoomSummary[]> {
-  const { data, error } = await supabase.rpc('my_rooms')
+  const { data, error } = await db.rpc('my_rooms')
   if (error) fail(error, 'rooms_unavailable')
   return (Array.isArray(data) ? data : []).map((row) => {
     const item = row as Record<string, unknown>
@@ -205,7 +209,7 @@ export async function fetchRooms(): Promise<RoomSummary[]> {
 }
 
 export async function fetchInvites(): Promise<RoomInvite[]> {
-  const { data, error } = await supabase.rpc('my_room_invites')
+  const { data, error } = await db.rpc('my_room_invites')
   if (error) fail(error, 'invites_unavailable')
   return (Array.isArray(data) ? data : []).map((row) => {
     const item = row as Record<string, unknown>
@@ -230,7 +234,7 @@ export async function createInvite(input: {
   days: number
   startDate?: string | null
 }): Promise<string> {
-  const { data, error } = await supabase.rpc('room_invite_create', {
+  const { data, error } = await db.rpc('room_invite_create', {
     p_match: input.matchId,
     p_area: input.area?.trim() ? input.area.trim().slice(0, 80) : null,
     p_days: input.days,
@@ -242,7 +246,7 @@ export async function createInvite(input: {
 }
 
 export async function respondInvite(inviteId: string, accept: boolean): Promise<void> {
-  const { error } = await supabase.rpc('room_invite_respond', {
+  const { error } = await db.rpc('room_invite_respond', {
     p_invite: inviteId,
     p_accept: accept,
   })
@@ -250,12 +254,12 @@ export async function respondInvite(inviteId: string, accept: boolean): Promise<
 }
 
 export async function confirmPlan(sprintId: string): Promise<void> {
-  const { error } = await supabase.rpc('room_plan_confirm_self', { p_sprint: sprintId })
+  const { error } = await db.rpc('room_plan_confirm_self', { p_sprint: sprintId })
   if (error) fail(error, 'confirm_failed')
 }
 
 export async function finishRoom(sprintId: string): Promise<void> {
-  const { error } = await supabase.rpc('room_finish', { p_sprint: sprintId })
+  const { error } = await db.rpc('room_finish', { p_sprint: sprintId })
   if (error) fail(error, 'finish_failed')
 }
 
@@ -266,7 +270,7 @@ export async function addTask(input: {
   due?: string | null
   hours?: number | null
 }): Promise<void> {
-  const { error } = await supabase.rpc('room_task_add', {
+  const { error } = await db.rpc('room_task_add', {
     p_sprint: input.sprintId,
     p_title: input.title.trim().slice(0, 160),
     p_instruction: input.instruction?.trim() ? input.instruction.trim().slice(0, 1200) : null,
@@ -286,7 +290,7 @@ export async function updateTask(
     due?: string | null
   },
 ): Promise<void> {
-  const { error } = await supabase.rpc('room_task_update', {
+  const { error } = await db.rpc('room_task_update', {
     p_task: taskId,
     p_status: patch.status ?? null,
     p_title: patch.title?.trim() ? patch.title.trim().slice(0, 160) : null,
@@ -298,7 +302,7 @@ export async function updateTask(
 }
 
 export async function commentTask(taskId: string, body: string): Promise<void> {
-  const { error } = await supabase.rpc('room_task_comment', {
+  const { error } = await db.rpc('room_task_comment', {
     p_task: taskId,
     p_body: body.trim().slice(0, 2000),
   })
@@ -309,12 +313,12 @@ export async function commentTask(taskId: string, body: string): Promise<void> {
 export async function uploadRoomFile(sprintId: string, file: File): Promise<void> {
   const safeName = file.name.replace(/[^\w.\-]+/g, '_').slice(0, 80) || 'file'
   const path = `${sprintId}/${Date.now()}-${safeName}`
-  const { error: uploadError } = await supabase.storage
+  const { error: uploadError } = await db.storage
     .from('room-files')
     .upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false })
   if (uploadError) throw new RoomError('upload_failed')
 
-  const { error } = await supabase.rpc('room_file_add', {
+  const { error } = await db.rpc('room_file_add', {
     p_sprint: sprintId,
     p_path: path,
     p_name: file.name.slice(0, 160),
@@ -324,7 +328,7 @@ export async function uploadRoomFile(sprintId: string, file: File): Promise<void
 }
 
 export async function markFileResult(fileId: string, isResult: boolean): Promise<void> {
-  const { error } = await supabase.rpc('room_file_set_result', {
+  const { error } = await db.rpc('room_file_set_result', {
     p_file: fileId,
     p_result: isResult,
   })
@@ -332,7 +336,7 @@ export async function markFileResult(fileId: string, isResult: boolean): Promise
 }
 
 export async function fileLink(path: string): Promise<string | null> {
-  const { data, error } = await supabase.storage.from('room-files').createSignedUrl(path, 60 * 60)
+  const { data, error } = await db.storage.from('room-files').createSignedUrl(path, 60 * 60)
   if (error || !data?.signedUrl) return null
   return data.signedUrl
 }
@@ -393,6 +397,6 @@ export function subscribeRoom(sprintId: string, onChange: () => void): () => voi
     .subscribe()
 
   return () => {
-    void supabase.removeChannel(channel)
+    void db.removeChannel(channel)
   }
 }
