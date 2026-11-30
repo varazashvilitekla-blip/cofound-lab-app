@@ -1,11 +1,15 @@
-# CoFound Lab — setup guide (Phase 1)
+# CoFound Lab — setup guide (Phases 1–2)
 
-This document lists **every manual step** required to make Phase 1 work.
-The app itself is already implemented; nothing below changes the code.
+This document lists **every manual step** required to make the app work. The
+code is already implemented; nothing below changes it.
 
-Phase 1 (spec §14) covers: project scaffold, design system, auth (Google +
-email/password with a 6-digit code), session persistence and PWA basics.
-Nothing from later phases is included.
+- **Phase 1** (spec §14): scaffold, design system, auth (Google + email/password
+  with a 6-digit code), session persistence, PWA basics.
+- **Phase 2** (spec §14.2): full schema + RLS, seed data, onboarding, Agent 1
+  (profile assistant), my profile + edit, settings.
+
+Later phases (Discover deck, matching, chat, sprints, notifications) are not
+built yet.
 
 ---
 
@@ -22,6 +26,7 @@ for local development. See `.env.example`.
 | `SUPABASE_URL` | Server | Same project URL |
 | `SUPABASE_ANON_KEY` | Server | Same anon key |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server | **Secret.** Only used by `/api/auth/attempt` |
+| `GROQ_API_KEY` | Server | **Secret.** Groq key for Agent 1 (profile assistant) |
 | `APP_URL` | Server | Same public base URL |
 | `SMTP_HOST` | Server | `smtp.gmail.com` |
 | `SMTP_PORT` | Server | `465` (implicit TLS) |
@@ -40,14 +45,21 @@ the app must be rebuilt/redeployed.
 
 Project: **cofound-lab** (already connected to this branch in Settings).
 
-### 2.1 Apply the migration
+### 2.1 Apply the migrations (in this order)
 
-Run `supabase/migrations/0001_phase1_otp_attempts.sql` in the Supabase
-**SQL Editor** (or `supabase db push` if you use the CLI).
+Run these files in the Supabase **SQL Editor** (or `supabase db push` if you use
+the CLI). All three are idempotent, so re-running them is safe.
 
-It creates `public.otp_attempts`: the server-side counter of wrong 6-digit
-codes. RLS is enabled with **no policies**, and `anon`/`authenticated` have no
-grants — only the service role (our Node server) can read or write it.
+| # | File | What it does |
+| --- | --- | --- |
+| 1 | `supabase/migrations/0001_phase1_otp_attempts.sql` | `public.otp_attempts`: server-side counter of wrong 6-digit codes. RLS on, **no policies**; only the service role (our Node server) can read or write it. |
+| 2 | `supabase/migrations/0002_phase2_schema_rls.sql` | Every table from spec §10 with RLS: `profiles`, `swipes`, `matches`, `blocks`, `reports`, `conversations`, `messages`, `sprints`, `sprint_members`, `tasks`, `task_assignments`, `reviews`, `notifications`, `ai_threads`, `ai_messages`, `task_templates`. Also the membership helper functions, the `avatars` storage bucket and its policies. |
+| 3 | `supabase/migrations/0003_phase2_seed.sql` | 10 demo profiles (with `auth.users` rows that have no password and cannot sign in) and the 5 task templates from spec §9. |
+
+> **Status:** `0001` is applied. I could **not** apply `0002`/`0003` for you —
+the Supabase connection in Settings answers `401` ("sign in again") to the
+management API. Either re-authorize under **Settings → Supabase**, or paste the
+two files into the SQL editor in the order above.
 
 ### 2.2 Authentication → URL configuration
 
@@ -182,3 +194,49 @@ non-root `node` user). Rebuild after changing any `VITE_*` variable.
 5. Forgot password → code → new password → signed in.
 6. `/rules` and `/privacy` open from the welcome footer.
 7. Add to home screen (PWA) and reopen — still signed in.
+
+---
+
+## 9. Phase 2 — data, onboarding and Agent 1
+
+### 9.1 What Phase 2 adds
+
+- Migrations `0002` (schema + RLS + `avatars` bucket) and `0003` (seed).
+- Onboarding wizard `/onboarding`, my profile `/me`, edit `/profile/edit` and
+  `/settings` — Georgian, behind the auth guard.
+- **Agent 1 — Profile Assistant** on the server:
+  `POST /api/agents/profile-assistant` (Groq + tool calling) and
+  `POST /api/agents/profile-save` (writes only after the user confirms).
+  `DELETE /api/account` deletes the signed-in account.
+- `shared/profile-schema.ts` holds roles, goals, hours, languages and validation
+  once, imported by the forms, the screens and the agent, so rules cannot drift.
+
+### 9.2 How the agent's write is protected (spec §9)
+
+1. The user types, pastes a CV, or uploads a PDF — PDF text is extracted **in the
+   browser** (`pdfjs-dist`), so the file never leaves the device.
+2. The agent fills a draft with `update_draft` (safe) and calls `save_profile`
+   (sensitive) once the draft is complete.
+3. The server does **not** save: it returns a pending confirmation with a token
+   (10-minute TTL) and the list of changed fields.
+4. The sheet shows the diff; only **შენახვა** writes the profile.
+5. Turns are stored in `ai_threads` / `ai_messages`, owner-only RLS.
+
+### 9.3 Health flags
+
+`GET /api/health` → `{ ok, supabase, attempts_store, mail, ai }`. `attempts_store`
+is `true` when the service-role key works, `ai` is `true` when `GROQ_API_KEY` is
+set.
+
+### 9.4 What to test in Phase 2
+
+1. Sign up / sign in → onboarding opens, step counter 1/3 → 3/3.
+2. Paste a CV → „შემივსე CV-დან“ → agent proposes values → confirm sheet → save
+   → profile complete → Discover opens.
+3. My profile shows the saved data; edit a field, save, reload — it persists.
+4. Settings: toggle email preferences / pause / hide, reload — still saved.
+5. Settings → sign out → sign in → straight to Discover (no onboarding).
+6. `GET /api/health` shows `attempts_store: true`, `mail: true`, `ai: true`.
+
+Demo profiles (needed for the Discover deck in Phase 3) only exist after `0003`
+is applied.
