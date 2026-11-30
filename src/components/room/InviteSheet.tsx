@@ -3,7 +3,8 @@ import { t } from '../../i18n'
 import { Sheet } from '../ui/Sheet'
 import { createInvite } from '../../lib/room'
 
-const DAY_OPTIONS = [3, 7, 14]
+// Must match room_invite_create (SPEC §7: 7 / 10 / 14 days).
+const DAY_OPTIONS = [7, 10, 14]
 
 /** Chat → "საცდელი პროექტის შეთავაზება" (SPEC §7.1). */
 export function InviteSheet({
@@ -35,7 +36,16 @@ export function InviteSheet({
       setSent(true)
       onSent()
     } catch (err) {
-      setError(err instanceof Error && err.message === 'invite_failed' ? t('invite.failed') : t('invite.failed'))
+      const code = err instanceof Error ? err.message : ''
+      const messages: Record<string, string> = {
+        room_exists: t('invite.error_room_exists'),
+        invite_pending: t('invite.error_invite_pending'),
+        invalid_days: t('invite.error_invalid_days'),
+        start_in_past: t('invite.error_start_in_past'),
+        blocked: t('invite.error_blocked'),
+        match_not_active: t('invite.error_match_not_active'),
+      }
+      setError(messages[code] ?? t('invite.failed'))
     } finally {
       setBusy(false)
     }

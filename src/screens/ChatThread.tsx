@@ -14,7 +14,7 @@ import {
 } from '../lib/chat'
 import { useProfile } from '../context/ProfileProvider'
 import { InviteSheet } from '../components/room/InviteSheet'
-import { fetchInvites, respondInvite, type RoomInvite } from '../lib/room'
+import { fetchInvites, fetchRooms, respondInvite, type RoomInvite } from '../lib/room'
 import type { Profile } from '../lib/profile'
 
 function formatTime(iso: string): string {
@@ -38,6 +38,7 @@ export function ChatThread() {
   const [inviteOpen, setInviteOpen] = useState(false)
   const [invite, setInvite] = useState<RoomInvite | null>(null)
   const [inviteBusy, setInviteBusy] = useState(false)
+  const [activeRoomId, setActiveRoomId] = useState<string | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -74,9 +75,11 @@ export function ChatThread() {
     let cancelled = false
     void (async () => {
       try {
-        const list = await fetchInvites()
+        const [list, rooms] = await Promise.all([fetchInvites(), fetchRooms().catch(() => [])])
         if (!cancelled) {
           setInvite(list.find((item) => item.matchId === matchId && item.status === 'pending') ?? null)
+          // A match can only have one open trial project (room_invite_create raises room_exists).
+          setActiveRoomId(rooms.find((room) => room.matchId === matchId && !['closed', 'finished', 'cancelled'].includes(room.status as string))?.id ?? null)
         }
       } catch {
         // The invitation strip is optional; a failure must not block the chat.
@@ -202,7 +205,21 @@ export function ChatThread() {
         </p>
       ) : null}
 
-      {invite ? (
+      {activeRoomId ? (
+        <div className="px-3 pb-1">
+          <Link
+            to={`/room/${activeRoomId}`}
+            className="flex w-full items-center justify-center gap-1.5 rounded-full bg-brand py-2 text-xs font-bold text-bg"
+          >
+            <Sparkles aria-hidden className="size-3.5" />
+            {t('invite.open_room')}
+          </Link>
+        </div>
+      ) : invite?.outgoing ? (
+        <p className="mx-3 mb-1 rounded-2xl bg-brand/5 p-3 text-center text-xs font-semibold text-ink/70">
+          {t('invite.waiting')}
+        </p>
+      ) : invite ? (
         <div className="mx-3 mb-1 rounded-2xl bg-brand/5 p-3">
           <p className="text-xs font-semibold text-ink">
             {t('invite.banner_title', { name: invite.fromName })}
