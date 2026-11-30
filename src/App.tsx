@@ -1,5 +1,5 @@
-import { Navigate, Outlet, Route, Routes } from 'react-router'
-import { Bell, Settings } from 'lucide-react'
+import { Navigate, Outlet, Route, Routes, useNavigate } from 'react-router'
+import { Bell, Settings as SettingsIcon } from 'lucide-react'
 import { PhoneFrame } from './components/PhoneFrame'
 import { Splash } from './components/Splash'
 import { TabBar, TopBar } from './components/TabBar'
@@ -13,12 +13,18 @@ import { ForgotPassword } from './screens/auth/ForgotPassword'
 import { ResetPassword } from './screens/auth/ResetPassword'
 import { AuthCallback } from './screens/auth/AuthCallback'
 import { LegalPage } from './screens/LegalPage'
-import { Placeholder, ProfilePlaceholder } from './screens/Placeholder'
+import { Placeholder } from './screens/Placeholder'
+import { Onboarding } from './screens/Onboarding'
+import { MyProfile } from './screens/MyProfile'
+import { ProfileEdit } from './screens/ProfileEdit'
+import { Settings } from './screens/Settings'
+import { ProfileProvider, useProfile } from './context/ProfileProvider'
 import { t } from './i18n'
 
 /** Signed-in shell: top bar, scrollable content, bottom tab bar. */
 function ProtectedShell() {
   const { session, loading } = useAuth()
+  const navigate = useNavigate()
 
   if (loading) return <Splash />
   if (!session) return <Navigate to="/" replace />
@@ -32,8 +38,8 @@ function ProtectedShell() {
           </IconButton>
         }
         right={
-          <IconButton label={t('nav.settings')}>
-            <Settings aria-hidden className="size-5" />
+          <IconButton label={t('nav.settings')} onClick={() => navigate('/settings')}>
+            <SettingsIcon aria-hidden className="size-5" />
           </IconButton>
         }
       />
@@ -45,10 +51,46 @@ function ProtectedShell() {
   )
 }
 
+/** Tab routes require a completed profile; otherwise onboarding takes over. */
+function RequireProfile() {
+  const { profile, loading, error, refresh } = useProfile()
+
+  if (loading) return <Splash />
+  if (error) {
+    return (
+      <div className="grid h-full place-items-center px-6 text-center">
+        <div>
+          <p role="alert" className="text-sm text-red-600">
+            {t('errors.load_failed')}
+          </p>
+          <button
+            type="button"
+            onClick={() => void refresh()}
+            className="mt-3 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white"
+          >
+            {t('common.try_again')}
+          </button>
+        </div>
+      </div>
+    )
+  }
+  if (!profile?.is_complete) return <Navigate to="/onboarding" replace />
+  return <Outlet />
+}
+
+/** A completed profile skips onboarding. */
+function OnboardingRoute() {
+  const { profile, loading } = useProfile()
+  if (loading) return <Splash />
+  if (profile?.is_complete) return <Navigate to="/discover" replace />
+  return <Onboarding />
+}
+
 export function App() {
   return (
     <PhoneFrame>
-      <Routes>
+      <ProfileProvider>
+        <Routes>
         <Route path="/" element={<Welcome />} />
         <Route path="/auth/signup" element={<SignUp />} />
         <Route path="/auth/signin" element={<SignIn />} />
@@ -59,19 +101,27 @@ export function App() {
         <Route path="/rules" element={<LegalPage kind="rules" />} />
         <Route path="/privacy" element={<LegalPage kind="privacy" />} />
 
-        <Route element={<ProtectedShell />}>
-          <Route path="/onboarding" element={<Placeholder titleKey="placeholder.onboarding" />} />
-          <Route path="/discover" element={<Placeholder titleKey="tabs.discover" />} />
-          <Route path="/matches" element={<Placeholder titleKey="tabs.matches" />} />
-          <Route path="/chat" element={<Placeholder titleKey="tabs.chat" />} />
-          <Route path="/projects" element={<Placeholder titleKey="tabs.projects" />} />
-          <Route path="/me" element={<ProfilePlaceholder />} />
-          <Route path="/notifications" element={<Placeholder titleKey="placeholder.notifications" />} />
-          <Route path="/settings" element={<Placeholder titleKey="placeholder.settings" />} />
-        </Route>
+          <Route element={<ProtectedShell />}>
+            <Route path="/onboarding" element={<OnboardingRoute />} />
+            <Route element={<RequireProfile />}>
+              <Route path="/discover" element={<Placeholder titleKey="tabs.discover" />} />
+              <Route path="/matches" element={<Placeholder titleKey="tabs.matches" />} />
+              <Route path="/chat" element={<Placeholder titleKey="tabs.chat" />} />
+              <Route path="/projects" element={<Placeholder titleKey="tabs.projects" />} />
+              <Route path="/me" element={<MyProfile />} />
+              <Route path="/profile" element={<MyProfile />} />
+              <Route path="/profile/edit" element={<ProfileEdit />} />
+              <Route
+                path="/notifications"
+                element={<Placeholder titleKey="placeholder.notifications" />}
+              />
+              <Route path="/settings" element={<Settings />} />
+            </Route>
+          </Route>
 
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </ProfileProvider>
     </PhoneFrame>
   )
 }
