@@ -167,11 +167,15 @@ export function Room() {
         headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
         body: JSON.stringify({ sprint_id: roomId, note: planNote }),
       })
-      if (!response.ok) throw new Error('design_failed')
+      const result = (await response.json().catch(() => ({}))) as { stored?: boolean; error?: string; issues?: string[] }
+      if (!response.ok || result.stored === false) {
+        console.warn('[design]', response.status, result.error ?? '', (result.issues ?? []).slice(0, 3))
+        throw new Error(result.error === 'ai_rate_limited' ? 'rate' : 'design_failed')
+      }
       setPlanNote('')
       await load()
-    } catch {
-      setError(t('room.plan_failed'))
+    } catch (err) {
+      setError(err instanceof Error && err.message === 'rate' ? t('room.plan_rate_limited') : t('room.plan_failed'))
     } finally {
       setBusy(false)
     }

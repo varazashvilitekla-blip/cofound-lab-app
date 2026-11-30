@@ -407,6 +407,68 @@ async function generatePlan(args: {
   return { plan, reply, model, issues }
 }
 
+
+/* --------------------------- repair + fallback ---------------------------- */
+
+/** Fix the mistakes the model makes most often: names instead of ids, dates on
+ *  weekends/holidays or outside the sprint, hours out of range. */
+export function repairPlan(plan: SprintPlan, room: RoomContext, working: string[]): SprintPlan {
+  const ids = new Set(room.members.map((member) => member.id))
+  const byName = new Map(room.members.map((member) => [member.name.trim().toLowerCase(), member.id]))
+  const days = working.length > 0 ? working : [room.end_date]
+  const snap = (date: string): string => {
+    if (days.includes(date)) return date
+    const earlier = days.filter((day) => day <= date)
+    return earlier.length > 0 ? earlier[earlier.length - 1] : days[0]
+  }
+  const tasks = (Array.isArray(plan.tasks) ? plan.tasks : []).slice(0, 20).map((task, index) => {
+    const raw = String(task.owner ?? '').trim()
+    let owner = ids.has(raw) ? raw : (byName.get(raw.toLowerCase()) ?? '')
+    if (!owner) {
+      const partial = room.members.find((member) => raw && member.name.toLowerCase().includes(raw.toLowerCase()))
+      owner = partial?.id ?? room.members[index % Math.max(1, room.members.length)]?.id ?? raw
+    }
+    const hours = Number(task.hours)
+    return {
+      ...task,
+      title: String(task.title ?? '').trim() || `დავალება ${index + 1}`,
+      owner,
+      due_date: snap(String(task.due_date ?? '').slice(0, 10) || days[days.length - 1]),
+      hours: Number.isFinite(hours) ? Math.min(8, Math.max(0.5, hours)) : 2,
+      position: index,
+    }
+  })
+  return { ...plan, tasks }
+}
+
+const FALLBACK_STAGES: Array<[string, string, number]> = [
+  ['პრობლემის და აუდიტორიის აღწერა', 'ერთ გვერდზე ჩამოწერე, ვისთვის არის პროექტი და რა პრობლემას წყვეტს.', 2],
+  ['5 მოკლე ინტერვიუ ან გამოკითხვა', 'ჰკითხე 5 ადამიანს და შეაჯამე ძირითადი პასუხები.', 3],
+  ['გადაწყვეტის მონახაზი', 'ჩამოწერე 3 ძირითადი ფუნქცია ან ნაბიჯი და შეარჩიეთ ერთი.', 2],
+  ['პროტოტიპის პირველი ვერსია', 'მოამზადე ლენდინგი, მაკეტი ან სამუშაო ფაილი, რომლის ჩვენებაც შეიძლება.', 4],
+  ['ტესტი 3 ადამიანზე', 'აჩვენე პროტოტიპი 3 ადამიანს და ჩაიწერე უკუკავშირი.', 2],
+  ['გაუმჯობესება უკუკავშირის მიხედვით', 'გაასწორე 2–3 ყველაზე მნიშვნელოვანი შენიშვნა.', 3],
+  ['შედეგის პრეზენტაცია', 'მოამზადე 5 სლაიდი: პრობლემა, გადაწყვეტა, ტესტის შედეგი, შემდეგი ნაბიჯი.', 2],
+  ['შეჯამება და დასკვნა', 'ერთად დაწერეთ, რა გამოვიდა და რას გააკეთებდით სხვაგვარად.', 1],
+]
+
+/** Deterministic plan used when the model cannot produce a valid one. */
+export function fallbackPlan(room: RoomContext, working: string[]): SprintPlan {
+  const days = working.length > 0 ? working : [room.end_date]
+  const members = room.members.length > 0 ? room.members : [{ id: '', name: '', role: '', skills: null, hours: null }]
+  const count = Math.min(FALLBACK_STAGES.length, Math.max(6, Math.min(8, days.length + 1)))
+  const tasks = FALLBACK_STAGES.slice(0, count).map(([title, instruction, hours], index) => ({
+    title,
+    instruction,
+    owner: members[index % members.length].id,
+    // Spread deadlines evenly over the working days; the last task lands on the last one.
+    due_date: days[Math.max(0, Math.ceil(((index + 1) * days.length) / count) - 1)],
+    hours,
+    position: index,
+  }))
+  return { name: room.name, goal: room.goal ?? 'საცდელი პროექტის შედეგის მომზადება', tasks }
+}
+
 /* -------------------------------- handlers -------------------------------- */
 
 export interface DesignResult {
@@ -432,34 +494,44 @@ export async function designPlan(args: {
     admin: args.admin,
     room,
     note: (args.note ?? '').slice(0, 1000),
+  }).catch((error: unknown) => {
+    // A rate limit is shown to the user; any other AI failure falls back to the template plan.
+    if ((error as { status?: number })?.status === 429) throw error
+    console.warn('[rooms:design] model call failed, using fallback:', String((error as Error)?.message ?? error))
+    return { plan: null, reply: '', model: null, issues: ['model_failed'] } as GeneratedPlan
   })
 
-  if (!generated.plan) {
-    return { plan: null, reply: generated.reply, model: generated.model, stored: false, issues: generated.issues }
-  }
+  const holidays = await holidaysBetween(room.start_date, room.end_date, args.admin)
+  const working = workingDays(room.start_date, room.end_date, holidays)
 
-  if (generated.issues.length > 0) {
-    return {
-      plan: generated.plan,
-      reply: generated.reply,
-      model: generated.model,
-      stored: false,
-      issues: generated.issues,
-    }
+  // Repair the model's plan first; if it is still invalid (or missing), use the
+  // deterministic fallback so the team always gets a plan to review.
+  let plan = generated.plan ? repairPlan(generated.plan, room, working) : null
+  let issues = plan ? validatePlan(plan, room, working, holidays) : ['no_plan']
+  let reply = generated.reply
+  if (!plan || issues.length > 0) {
+    console.warn('[rooms:design] model plan rejected, using fallback:', issues.slice(0, 5).join(' | '))
+    plan = fallbackPlan(room, working)
+    issues = validatePlan(plan, room, working, holidays)
+    reply = 'AI-მ ზუსტი გეგმა ვერ შეადგინა, ამიტომ მზა შაბლონით შევადგინე. გადახედე და საჭიროების შემთხვევაში შეცვალე.'
+  }
+  if (issues.length > 0) {
+    console.warn('[rooms:design] fallback plan invalid:', issues.slice(0, 5).join(' | '))
+    return { plan, reply, model: generated.model, stored: false, issues }
   }
 
   if (!args.admin) throw new PlanError('service_unavailable', 503)
 
   const { error } = await args.admin.rpc('room_plan_store', {
     p_sprint: args.sprintId,
-    p_plan: generated.plan,
+    p_plan: plan,
     p_user: args.userId,
   })
   if (error) throw new PlanError(`plan_store_failed: ${error.message}`, 502)
 
   return {
-    plan: generated.plan,
-    reply: generated.reply || 'გეგმა მზადაა — გადახედე და დაადასტურე.',
+    plan,
+    reply: reply || 'გეგმა მზადაა — გადახედე და დაადასტურე.',
     model: generated.model,
     stored: true,
     issues: [],
