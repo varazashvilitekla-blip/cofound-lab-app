@@ -9,6 +9,12 @@
 --     RLS on the table they are checking.
 --   * tables written only by the service role (notifications_sent,
 --     holiday_cache) have RLS enabled and no policies.
+--   * the SQL-language helpers below reference tables that are created further
+--     down this file, so function-body validation is switched off: without it
+--     the first run fails with 42P01 (relation public.profiles does not exist).
+--     Every later migration must also run top-to-bottom on an empty database.
+
+set check_function_bodies = off;
 
 begin;
 
