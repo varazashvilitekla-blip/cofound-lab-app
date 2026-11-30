@@ -7,11 +7,25 @@ export interface EmailPrefs {
   reminders: boolean
 }
 
+export interface ProfileTrait {
+  key: string
+  label: string
+  value: number | null
+  level: string | null
+}
+
 export interface ProfileMetrics {
   sprints?: number
+  sprints_weighted?: number
+  tasks_taken?: number
   tasks_done?: number
   completion?: number
-  on_time?: number
+  on_time?: number | null
+  on_time_after_stress?: number | null
+  continue_yes?: number
+  reviews_received?: number
+  full_analysis?: boolean
+  traits?: ProfileTrait[]
 }
 
 export interface Profile extends ProfileDraft {
