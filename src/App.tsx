@@ -83,7 +83,7 @@ function ProtectedShell() {
           <IconButton label={t('nav.notifications')} onClick={() => navigate('/notifications')}>
             <span className="relative">
               <Bell aria-hidden className="size-5" />
-              {unread > 0 ? (
+              {unread > 0 && pathname !== '/notifications' ? (
                 <span className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-accent ring-2 ring-bg" />
               ) : null}
             </span>

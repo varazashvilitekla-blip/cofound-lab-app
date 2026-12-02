@@ -19,7 +19,7 @@ export function MyProfile() {
   const { profile, loading, error, setProfile } = useProfile()
   const [assistantOpen, setAssistantOpen] = useState(false)
 
-  if (loading) {
+  if (loading && !profile) {
     return <ScreenSkeleton rows={3} />
   }
   if (error) {
