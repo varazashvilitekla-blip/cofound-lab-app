@@ -47,7 +47,7 @@ function candidateModels(): string[] {
   const preferred = process.env.GROQ_MODEL?.trim()
   // gpt-oss-120b/20b are the models the Colab agents run on with this Groq account;
   // the llama models stay as a last resort.
-  const defaults = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'llama-3.3-70b-versatile']
+  const defaults = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant']
   const list = preferred ? [preferred, ...defaults] : defaults
   return [...new Set(list)]
 }
@@ -69,6 +69,11 @@ export async function groqChat(
       temperature: options.temperature ?? 0.2,
       max_tokens: options.maxTokens ?? 1200,
     }
+    // gpt-oss models spend output tokens on reasoning; keep it short so the tool call fits.
+    if (model.startsWith('openai/gpt-oss')) {
+      payload.reasoning_effort = 'low'
+      payload.max_tokens = Math.max(Number(payload.max_tokens), 2000)
+    }
     if (tools.length > 0) {
       payload.tools = tools
       payload.tool_choice = 'auto'
@@ -86,17 +91,21 @@ export async function groqChat(
         signal: AbortSignal.timeout(30_000),
       })
     } catch (error) {
-      lastError = error
+      console.warn(`[groq] ${model} -> network: ${(error as Error).message}`)
+      if (!(lastError instanceof GroqError && lastError.status === 429)) lastError = error
       continue
     }
 
     if (!response.ok) {
       const body = await response.text().catch(() => '')
-      lastError = new GroqError(`groq_${response.status}: ${body.slice(0, 300)}`, response.status)
+      const failure = new GroqError(`groq_${response.status}: ${body.slice(0, 300)}`, response.status)
+      console.warn(`[groq] ${model} -> ${response.status}: ${body.slice(0, 200)}`)
+      // Report a rate limit over "model not found": it tells the user to wait, not that AI is broken.
+      if (!(lastError instanceof GroqError && lastError.status === 429) || response.status === 429) lastError = failure
       // 404/400/422 usually mean this model is unavailable for the account.
       // 404/400/422: model unavailable for the account; 429: this model's free-tier
       // limit is used up, so the next (smaller) model may still answer.
-      if ([400, 404, 422, 429].includes(response.status)) continue
+      if ([400, 404, 413, 422, 429].includes(response.status)) continue
       throw lastError
     }
 

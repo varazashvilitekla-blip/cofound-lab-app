@@ -327,7 +327,11 @@ export async function handleProfileAssistant(args: {
   body: AssistantRequestBody
 }): Promise<AssistantResponse> {
   const message = asText(args.body.message, 4000)
-  const cvText = asText(args.body.cv_text, MAX_CV_CHARS)
+  // Georgian text costs ~1 token per character; keep the CV well under Groq's free per-minute budget.
+  const cvText = asText(
+    typeof args.body.cv_text === 'string' ? args.body.cv_text.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n') : '',
+    Math.min(MAX_CV_CHARS, 5000),
+  )
   if (!message && !cvText) throw new AgentInputError('empty_message')
 
   let draft = normalizeDraft({ ...normalizeDraft(args.body.draft), email: args.user.email ?? '' })
@@ -350,7 +354,16 @@ export async function handleProfileAssistant(args: {
   let model: string | null = null
   let finished = false
 
+  const userIndex = messages.length - 1
   for (let step = 0; step < MAX_TOOL_STEPS && !finished; step += 1) {
+    // After the first round the CV has been read into the draft; resending it in full
+    // every step multiplies token use past the free per-minute limit.
+    if (step === 1 && cvText.length > 1500) {
+      const shortParts = parts.map((part) =>
+        part.startsWith('\n--- რეზიუმე') ? `\n--- რეზიუმე (შემოკლებული) ---\n${cvText.slice(0, 1500)}…` : part,
+      )
+      messages[userIndex] = { role: 'user', content: shortParts.join('\n') }
+    }
     const result = await groqChat(messages, TOOLS, { temperature: 0.2 })
     model = result.model
     const assistantMessage = result.message
