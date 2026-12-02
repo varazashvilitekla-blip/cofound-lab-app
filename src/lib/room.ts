@@ -137,7 +137,7 @@ function fail(error: { message?: string } | null, fallback: string): never {
   if (message.includes('not_authenticated')) throw new RoomError('unauthorized')
   if (message.includes('not_planning')) throw new RoomError('room_not_planning')
   if (message.includes('idea')) throw new RoomError('idea_limit_reached')
-  for (const code of ['not_uploader', 'room_read_only', 'file_not_found', 'room_exists', 'invite_pending', 'invalid_days', 'start_in_past', 'blocked', 'match_not_active', 'match_not_found']) {
+  for (const code of ['not_uploader', 'room_read_only', 'file_not_found', 'room_exists', 'invite_pending', 'invalid_days', 'start_in_past', 'start_too_far', 'blocked', 'match_not_active', 'match_not_found']) {
     if (message.includes(code)) throw new RoomError(code)
   }
   throw new RoomError(fallback)

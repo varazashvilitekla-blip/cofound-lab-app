@@ -7,6 +7,14 @@ import { createInvite } from '../../lib/room'
 const DAY_OPTIONS = [7, 10, 14]
 
 /** Chat → "საცდელი პროექტის შეთავაზება" (SPEC §7.1). */
+/** Local date N days from today as YYYY-MM-DD (the format <input type="date"> uses). */
+function isoDay(offset: number): string {
+  const day = new Date()
+  day.setDate(day.getDate() + offset)
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`
+}
+
 export function InviteSheet({
   open,
   matchId,
@@ -31,6 +39,12 @@ export function InviteSheet({
     if (busy) return
     setBusy(true)
     setError(null)
+    // The date field accepts 5–6 digit years when typed; catch that before the server does.
+    if (start && (start < isoDay(0) || start > isoDay(90))) {
+      setError(t(start < isoDay(0) ? 'invite.error_start_in_past' : 'invite.error_start_too_far'))
+      setBusy(false)
+      return
+    }
     try {
       await createInvite({ matchId, area, days, startDate: start || null })
       setSent(true)
@@ -42,6 +56,7 @@ export function InviteSheet({
         invite_pending: t('invite.error_invite_pending'),
         invalid_days: t('invite.error_invalid_days'),
         start_in_past: t('invite.error_start_in_past'),
+        start_too_far: t('invite.error_start_too_far'),
         blocked: t('invite.error_blocked'),
         match_not_active: t('invite.error_match_not_active'),
       }
@@ -93,6 +108,8 @@ export function InviteSheet({
           <span className="text-xs font-semibold text-ink/60">{t('invite.start')}</span>
           <input
             type="date"
+            min={isoDay(0)}
+            max={isoDay(90)}
             value={start}
             onChange={(event) => setStart(event.target.value)}
             className="w-full rounded-xl border border-ink/15 bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-brand"
