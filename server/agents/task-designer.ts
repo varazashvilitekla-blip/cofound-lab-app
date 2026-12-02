@@ -495,10 +495,11 @@ export async function designPlan(args: {
     room,
     note: (args.note ?? '').slice(0, 1000),
   }).catch((error: unknown) => {
-    // A rate limit is shown to the user; any other AI failure falls back to the template plan.
-    if ((error as { status?: number })?.status === 429) throw error
+    // Any AI failure — including Groq's free-tier limit (429) — falls back to the template
+    // plan, so the team always gets a plan instead of an error.
+    const limited = (error as { status?: number })?.status === 429
     console.warn('[rooms:design] model call failed, using fallback:', String((error as Error)?.message ?? error))
-    return { plan: null, reply: '', model: null, issues: ['model_failed'] } as GeneratedPlan
+    return { plan: null, reply: '', model: null, issues: [limited ? 'model_rate_limited' : 'model_failed'] } as GeneratedPlan
   })
 
   const holidays = await holidaysBetween(room.start_date, room.end_date, args.admin)
@@ -513,7 +514,9 @@ export async function designPlan(args: {
     console.warn('[rooms:design] model plan rejected, using fallback:', issues.slice(0, 5).join(' | '))
     plan = fallbackPlan(room, working)
     issues = validatePlan(plan, room, working, holidays)
-    reply = 'AI-მ ზუსტი გეგმა ვერ შეადგინა, ამიტომ მზა შაბლონით შევადგინე. გადახედე და საჭიროების შემთხვევაში შეცვალე.'
+    reply = generated.issues.includes('model_rate_limited')
+      ? 'AI-ის უფასო ლიმიტი ამ წუთში ამოწურულია, ამიტომ გეგმა მზა შაბლონით შევადგინე. გადახედე და საჭიროების შემთხვევაში შეცვალე.'
+      : 'AI-მ ზუსტი გეგმა ვერ შეადგინა, ამიტომ მზა შაბლონით შევადგინე. გადახედე და საჭიროების შემთხვევაში შეცვალე.'
   }
   if (issues.length > 0) {
     console.warn('[rooms:design] fallback plan invalid:', issues.slice(0, 5).join(' | '))
