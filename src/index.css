@@ -1,0 +1,155 @@
+@import 'tailwindcss';
+
+/* ---------- FiraGO (Latin) + Noto Sans Georgian (Georgian glyphs) ----------
+   FiraGO is self-hosted here. The upstream woff2 build available to this repo
+   ships Latin glyphs only, so Georgian glyphs fall through to Noto Sans
+   Georgian, which shares FiraGO's humanist skeleton. Both are OFL.
+   To use a full FiraGO Georgian build later, drop the files into
+   public/fonts and point the @font-face below at them. */
+@font-face {
+  font-family: 'FiraGO';
+  src: url('/fonts/FiraGO-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'FiraGO';
+  src: url('/fonts/FiraGO-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'FiraGO';
+  src: url('/fonts/FiraGO-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'FiraGO';
+  src: url('/fonts/FiraGO-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Noto Sans Georgian';
+  src: url('/fonts/NotoSansGeorgian-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Noto Sans Georgian';
+  src: url('/fonts/NotoSansGeorgian-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Noto Sans Georgian';
+  src: url('/fonts/NotoSansGeorgian-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Noto Sans Georgian';
+  src: url('/fonts/NotoSansGeorgian-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ---------------------------- Design tokens ---------------------------- */
+@theme {
+  --color-brand: #133a2d;
+  --color-brand-dark: #0e2b21;
+  --color-bg: #eee5d9;
+  --color-accent: #744339;
+  --color-ink: #2c2e29;
+  --color-muted: #55584f;
+  --color-surface: #f7f2ea;
+  --color-error: #b42318;
+  --color-brick-light: #c9877a;
+
+  --font-sans: 'FiraGO', 'Noto Sans Georgian', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --spacing-tap: 44px;
+  --container-phone: 430px;
+
+  --radius-card: 16px;
+
+  --shadow-card: 0 6px 18px rgba(44, 46, 41, 0.12);
+  --shadow-frame: 0 24px 60px rgba(44, 46, 41, 0.22);
+}
+
+/* Brand gradient: the Tinder gradient, recolored with brand green -> brick. */
+@utility gradient-brand {
+  background-image: linear-gradient(135deg, #133a2d 0%, #744339 100%);
+}
+
+/* Card scrim for photo-first cards (used from Phase 3). */
+@utility scrim-card {
+  background-image: linear-gradient(
+    to top,
+    rgba(44, 46, 41, 0.92),
+    rgba(44, 46, 41, 0) 55%
+  );
+}
+
+/* ------------------------------- Base -------------------------------- */
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-ink);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  /* Georgian script needs a little more vertical room than Latin. */
+  html[lang='ka'] {
+    line-height: 1.6;
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "name": "CoFound Lab",
+  "short_name": "CoFound Lab",
+  "description": "იმუშავე ერთად სანამ პარტნიორობას აირჩევ.",
+  "lang": "ka",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#EEE5D9",
+  "theme_color": "#133A2D",
+  "categories": ["business", "productivity", "social"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "აღმოჩენა",
+      "url": "/discover"
+    },
+    {
+      "name": "მეჩები",
+      "url": "/matches"
+    }
+  ]
+}
