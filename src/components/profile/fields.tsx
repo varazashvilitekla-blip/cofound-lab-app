@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { t, type TranslationKey } from '../../i18n'
 
 /** Renders a validation code from shared/profile-schema as localized text. */
@@ -271,5 +271,66 @@ export function SectionCard({ title, children }: { title?: string; children: Rea
       {title ? <h2 className="mb-3 text-sm font-semibold text-ink">{title}</h2> : null}
       {children}
     </section>
+  )
+}
+
+/** Language chips plus "სხვა": the user can type any language that is not listed. */
+export function LanguageSelect({
+  options,
+  value,
+  onChange,
+  max = 6,
+}: {
+  options: readonly string[]
+  value: string[]
+  onChange: (next: string[]) => void
+  max?: number
+}) {
+  const [adding, setAdding] = useState(false)
+  const [custom, setCustom] = useState('')
+  const extra = value.filter((item) => !options.includes(item))
+  const full = value.length >= max
+
+  const add = () => {
+    const name = custom.trim().replace(/\s+/g, ' ').slice(0, 30)
+    if (name.length < 2 || full) return
+    if (!value.some((item) => item.toLowerCase() === name.toLowerCase())) onChange([...value, name])
+    setCustom('')
+    setAdding(false)
+  }
+
+  return (
+    <div className="space-y-2">
+      <ChipSelect options={[...options, ...extra]} value={value} onChange={onChange} multiple max={max} />
+      {adding ? (
+        <div className="flex gap-2">
+          <input
+            autoFocus
+            value={custom}
+            maxLength={30}
+            onChange={(event) => setCustom(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                add()
+              }
+            }}
+            placeholder="მაგ.: იტალიური"
+            aria-label="სხვა ენა"
+            className="min-w-0 flex-1 rounded-full border border-brand/20 bg-white px-4 py-2 text-sm text-ink outline-none focus:border-brand"
+          />
+          <button
+            type="button"
+            onClick={add}
+            disabled={custom.trim().length < 2}
+            className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
+          >
+            დამატება
+          </button>
+        </div>
+      ) : (
+        <Chip label="+ სხვა" onClick={() => setAdding(true)} disabled={full} />
+      )}
+    </div>
   )
 }

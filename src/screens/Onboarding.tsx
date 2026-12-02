@@ -5,7 +5,6 @@ import { useAuth } from '../context/AuthProvider'
 import { useProfile } from '../context/ProfileProvider'
 import { saveProfile, uploadAvatar } from '../lib/profile'
 import {
-  DEFAULT_LANGUAGES,
   GOALS,
   HOURS,
   LANGUAGE_OPTIONS,
@@ -31,6 +30,7 @@ import {
   TextArea,
   TextInput,
   errorText,
+  LanguageSelect,
 } from '../components/profile/fields'
 
 const SKILL_SUGGESTIONS = [
@@ -117,7 +117,7 @@ export function Onboarding() {
           ? t('profile.photo_too_large')
           : code === 'avatar_type'
             ? t('profile.photo_type')
-            : t('errors.save_failed'),
+            : t('profile.photo_failed'),
       )
     } finally {
       setPhotoBusy(false)
@@ -208,7 +208,7 @@ export function Onboarding() {
                 <input
                   ref={photoInput}
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept="image/*"
                   className="hidden"
                   onChange={(event) => void onPhoto(event.target.files?.[0])}
                 />
@@ -254,12 +254,7 @@ export function Onboarding() {
               hint={t('profile.languages_hint')}
               error={errorText(errors.languages)}
             >
-              <ChipSelect
-                options={LANGUAGE_OPTIONS}
-                value={draft.languages.length ? draft.languages : [...DEFAULT_LANGUAGES]}
-                onChange={(next) => set('languages', next)}
-                multiple
-              />
+              <LanguageSelect options={LANGUAGE_OPTIONS} value={draft.languages} onChange={(next) => set('languages', next)} />
             </Field>
           </>
         ) : null}

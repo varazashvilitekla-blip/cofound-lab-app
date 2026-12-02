@@ -135,23 +135,49 @@ export async function patchProfile(
 }
 
 const AVATAR_BUCKET = 'avatars'
-const MAX_AVATAR_BYTES = 5 * 1024 * 1024
-const ALLOWED_AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const MAX_SOURCE_BYTES = 25 * 1024 * 1024
+const AVATAR_SIDE = 800
+
+/**
+ * Phone photos are often 5–15 MB (or HEIC), above the bucket's 5 MB / jpeg-png-webp limits.
+ * Decode in the browser, scale to 800 px and re-encode as JPEG (~100–200 KB).
+ */
+async function toAvatarJpeg(file: File): Promise<Blob> {
+  if (file.type && !file.type.startsWith('image/')) throw new Error('avatar_type')
+  if (file.size > MAX_SOURCE_BYTES) throw new Error('avatar_too_large')
+  let bitmap: ImageBitmap
+  try {
+    bitmap = await createImageBitmap(file)
+  } catch {
+    throw new Error('avatar_type')
+  }
+  const scale = Math.min(1, AVATAR_SIDE / Math.max(bitmap.width, bitmap.height))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('avatar_type')
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+  bitmap.close()
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85))
+  if (!blob) throw new Error('avatar_type')
+  return blob
+}
 
 /** Uploads to `avatars/<userId>/...` (RLS: owner only) and returns the public URL. */
 export async function uploadAvatar(userId: string, file: File): Promise<string> {
   if (!supabase) throw new Error('supabase_not_configured')
-  if (!ALLOWED_AVATAR_TYPES.includes(file.type)) throw new Error('avatar_type')
-  if (file.size > MAX_AVATAR_BYTES) throw new Error('avatar_too_large')
-
-  const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
-  const path = `${userId}/avatar-${Date.now()}.${ext}`
-  const { error } = await supabase.storage.from(AVATAR_BUCKET).upload(path, file, {
-    upsert: true,
-    contentType: file.type,
+  const image = await toAvatarJpeg(file)
+  const path = `${userId}/avatar-${Date.now()}.jpg`
+  // No upsert: every path is new, and upsert would also need a SELECT policy the bucket doesn't have.
+  const { error } = await supabase.storage.from(AVATAR_BUCKET).upload(path, image, {
+    contentType: 'image/jpeg',
     cacheControl: '3600',
   })
-  if (error) throw new Error(error.message)
+  if (error) {
+    console.error('avatar upload failed', error)
+    throw new Error('avatar_upload_failed')
+  }
 
   const { data } = supabase.storage.from(AVATAR_BUCKET).getPublicUrl(path)
   return data.publicUrl

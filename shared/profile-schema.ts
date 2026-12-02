@@ -4,7 +4,7 @@
  */
 
 export const ROLES = ['მარკეტერი', 'დიზაინერი', 'დეველოპერი', 'ბიზნესი / პროდუქტი', 'სხვა'] as const
-export const GOALS = ['მაქვს იდეა', 'ვეძებ იდეას', 'მინდა გუნდში ჩართვა'] as const
+export const GOALS = ['ვეძებ გუნდის წევრს', 'მინდა გუნდში გაწევრიანება'] as const
 export const HOURS = ['5-10', '10-20', '20+'] as const
 
 export type Role = (typeof ROLES)[number]
@@ -50,7 +50,7 @@ export function emptyDraft(overrides: Partial<ProfileDraft> = {}): ProfileDraft 
     goal: '',
     hours: '',
     city: '',
-    languages: [...DEFAULT_LANGUAGES],
+    languages: [],
     bio: '',
     interests: [],
     linkedin: '',

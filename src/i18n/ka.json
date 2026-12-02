@@ -127,8 +127,8 @@
   "profile.add_custom": "დაამატე საკუთარი",
   "profile.upload_photo": "ფოტოს ატვირთვა",
   "profile.photo_hint": "JPG ან PNG, მაქს. 5MB",
-  "profile.photo_too_large": "ფოტო 5MB-ზე დიდია.",
-  "profile.photo_type": "მხოლოდ JPG, PNG ან WebP.",
+  "profile.photo_too_large": "ფოტო ზედმეტად დიდია (მაქს. 25MB).",
+  "profile.photo_type": "ეს ფაილი ფოტოდ ვერ წავიკითხე — სცადე JPG ან PNG.",
   "profile.you": "შენ",
   "profile.missing": "პროფილი ჯერ არ გაქვს.",
   "profile.edit": "რედაქტირება",
@@ -474,5 +474,6 @@
   "room.ai_chip_status": "პროექტის სტატუსი",
   "room.ai_chip_risk": "რა ჩამორჩება გეგმას?",
   "projects.empty_cta": "ჩატებზე გადასვლა",
-  "room.files_empty_hint": "ატვირთე პირველი დოკუმენტი ქვემოთ მოცემული ღილაკით."
+  "room.files_empty_hint": "ატვირთე პირველი დოკუმენტი ქვემოთ მოცემული ღილაკით.",
+  "profile.photo_failed": "ფოტო ვერ აიტვირთა. სცადე თავიდან."
 }

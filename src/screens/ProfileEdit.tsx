@@ -29,6 +29,7 @@ import {
   TextArea,
   TextInput,
   errorText,
+  LanguageSelect,
 } from '../components/profile/fields'
 import { ScreenSkeleton } from '../components/ui/Skeleton'
 
@@ -72,7 +73,7 @@ export function ProfileEdit() {
           ? t('profile.photo_too_large')
           : code === 'avatar_type'
             ? t('profile.photo_type')
-            : t('errors.save_failed'),
+            : t('profile.photo_failed'),
       )
     } finally {
       setPhotoBusy(false)
@@ -144,7 +145,7 @@ export function ProfileEdit() {
           <input
             ref={photoInput}
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/*"
             className="hidden"
             onChange={(event) => void onPhoto(event.target.files?.[0])}
           />
@@ -251,12 +252,7 @@ export function ProfileEdit() {
           hint={t('profile.languages_hint')}
           error={errorText(errors.languages)}
         >
-          <ChipSelect
-            options={LANGUAGE_OPTIONS}
-            value={draft.languages}
-            onChange={(next) => set('languages', next)}
-            multiple
-          />
+          <LanguageSelect options={LANGUAGE_OPTIONS} value={draft.languages} onChange={(next) => set('languages', next)} />
         </Field>
 
         <Field
