@@ -71,6 +71,8 @@ export function Room() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('board')
+  const memberName = (id: string | null | undefined): string =>
+    (id && room?.members.find((member) => member.id === id)?.name) || t('room.task_unassigned')
   const [busy, setBusy] = useState(false)
   const [me, setMe] = useState('')
 
@@ -419,7 +421,7 @@ export function Room() {
                       </p>
                       <p className="mt-1 text-xs text-ink/60">{task.instruction}</p>
                       <p className="mt-1 text-[11px] text-ink/45">
-                        {task.owner} · {task.due_date} · {task.hours} {t('room.hours_short')}
+                        {memberName(task.owner)} · {task.due_date} · {task.hours} {t('room.hours_short')}
                       </p>
                     </li>
                   ))}
@@ -528,7 +530,6 @@ export function Room() {
               {(
                 [
                   ['board', t('room.tab_board')],
-                  ['chat', t('room.tab_chat')],
                   ['ai', t('room.tab_ai')],
                   ['files', t('room.tab_files')],
                 ] as [Tab, string][]
@@ -576,7 +577,7 @@ export function Room() {
                               <span className="min-w-0 flex-1">{task.title}</span>
                             </p>
                             <p className="mt-1 flex items-center gap-2 text-[11px] text-ink/45">
-                              <span>{task.owner ?? t('room.task_unassigned')}</span>
+                              <span>{memberName(task.owner)}</span>
                               {task.due_date ? (
                                 <span className="flex items-center gap-0.5">
                                   <Clock aria-hidden className="size-3" />
@@ -849,7 +850,7 @@ export function Room() {
               <p className="mt-2 text-sm text-ink/70">{openTask.instruction}</p>
             ) : null}
             <p className="mt-2 text-xs text-ink/45">
-              {openTask.owner ?? t('room.task_unassigned')}
+              {memberName(openTask.owner)}
               {openTask.due_date ? ` · ${openTask.due_date}` : ''}
               {openTask.hours ? ` · ${openTask.hours} ${t('room.hours_short')}` : ''}
             </p>
