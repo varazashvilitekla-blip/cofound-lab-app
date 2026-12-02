@@ -475,5 +475,6 @@
   "room.ai_chip_risk": "რა ჩამორჩება გეგმას?",
   "projects.empty_cta": "ჩატებზე გადასვლა",
   "room.files_empty_hint": "ატვირთე პირველი დოკუმენტი ქვემოთ მოცემული ღილაკით.",
-  "profile.photo_failed": "ფოტო ვერ აიტვირთა. სცადე თავიდან."
+  "profile.photo_failed": "ფოტო ვერ აიტვირთა. სცადე თავიდან.",
+  "validation.role_other_required": "ჩაწერე როლი „სხვა“-ს ველში (მინ. 2 სიმბოლო)."
 }

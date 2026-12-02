@@ -31,6 +31,7 @@ import {
   TextInput,
   errorText,
   LanguageSelect,
+  RoleSelect,
 } from '../components/profile/fields'
 
 const SKILL_SUGGESTIONS = [
@@ -262,7 +263,7 @@ export function Onboarding() {
         {step === 1 ? (
           <>
             <Field label={t('profile.role')} error={errorText(errors.role)}>
-              <ChipSelect
+              <RoleSelect
                 options={ROLES}
                 value={draft.role ? [draft.role] : []}
                 onChange={(next) => set('role', next[0] ?? '')}
@@ -307,7 +308,7 @@ export function Onboarding() {
               hint={t('profile.looking_for_hint')}
               error={errorText(errors.looking_for)}
             >
-              <ChipSelect
+              <RoleSelect
                 options={ROLES}
                 value={draft.looking_for}
                 onChange={(next) => set('looking_for', next)}

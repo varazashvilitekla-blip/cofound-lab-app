@@ -8,6 +8,15 @@ export const GOALS = ['ვეძებ გუნდის წევრს', 'მ
 export const HOURS = ['5-10', '10-20', '20+'] as const
 
 export type Role = (typeof ROLES)[number]
+/** "სხვა" is a placeholder: picking it means the user types their own role. */
+export const OTHER_ROLE = 'სხვა'
+const isCustomRole = (value: string) => {
+  const text = value.trim()
+  return text !== OTHER_ROLE && !ROLES.includes(text as Role) && text.length >= 2 && text.length <= 40
+}
+/** A listed role (except the bare "სხვა" placeholder) or a typed one of 2–40 chars. */
+export const isValidRole = (value: string) =>
+  (ROLES.includes(value as Role) && value !== OTHER_ROLE) || isCustomRole(value)
 export type Goal = (typeof GOALS)[number]
 export type Hours = (typeof HOURS)[number]
 
@@ -145,11 +154,14 @@ export function validateDraft(raw: unknown): ValidationResult {
 
   if (draft.name.length < 2) errors.name = 'validation.name_required'
   if (!EMAIL_PATTERN.test(draft.email)) errors.email = 'validation.email_invalid'
-  if (!ROLES.includes(draft.role as Role)) errors.role = 'validation.role_required'
+  if (draft.role === OTHER_ROLE) errors.role = 'validation.role_other_required'
+  else if (!isValidRole(draft.role)) errors.role = 'validation.role_required'
   if (draft.skills.length < MIN_SKILLS || draft.skills.length > MAX_SKILLS) {
     errors.skills = 'validation.skills_count'
   }
-  if (draft.looking_for.length === 0 || draft.looking_for.some((item) => !ROLES.includes(item as Role))) {
+  if (draft.looking_for.includes(OTHER_ROLE)) {
+    errors.looking_for = 'validation.role_other_required'
+  } else if (draft.looking_for.length === 0 || draft.looking_for.some((item) => !isValidRole(item))) {
     errors.looking_for = 'validation.looking_required'
   }
   if (!GOALS.includes(draft.goal as Goal)) errors.goal = 'validation.goal_required'

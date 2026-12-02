@@ -334,3 +334,70 @@ export function LanguageSelect({
     </div>
   )
 }
+
+/**
+ * Role chips where "სხვა" opens a text field. The typed text replaces "სხვა"
+ * in the value, so the stored role is what the user wrote.
+ */
+export function RoleSelect({
+  options,
+  value,
+  onChange,
+  multiple = false,
+  other = 'სხვა',
+}: {
+  options: readonly string[]
+  value: string[]
+  onChange: (next: string[]) => void
+  multiple?: boolean
+  other?: string
+}) {
+  const listed = options.filter((option) => option !== other)
+  const picked = value.filter((item) => listed.includes(item))
+  const custom = value.find((item) => !listed.includes(item))
+  const otherOn = custom !== undefined
+  const text = custom === other || custom === undefined ? '' : custom
+
+  const toggleListed = (option: string) => {
+    if (!multiple) {
+      onChange(picked[0] === option ? [] : [option])
+      return
+    }
+    const nextPicked = picked.includes(option) ? picked.filter((item) => item !== option) : [...picked, option]
+    onChange(otherOn ? [...nextPicked, custom as string] : nextPicked)
+  }
+
+  const toggleOther = () => {
+    if (otherOn) onChange(multiple ? picked : [])
+    else onChange(multiple ? [...picked, other] : [other])
+  }
+
+  const type = (input: string) => {
+    const next = input.slice(0, 40)
+    const stored = next.trim() ? next : other
+    onChange(multiple ? [...picked, stored] : [stored])
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        {listed.map((option) => (
+          <Chip key={option} label={option} selected={picked.includes(option)} onClick={() => toggleListed(option)} />
+        ))}
+        <Chip label={other} selected={otherOn} onClick={toggleOther} />
+      </div>
+      {otherOn ? (
+        <input
+          autoFocus
+          value={text}
+          maxLength={40}
+          onChange={(event) => type(event.target.value)}
+          onBlur={(event) => type(event.target.value.trim().replace(/\s+/g, ' '))}
+          placeholder="ჩაწერე როლი, მაგ.: ფინანსისტი"
+          aria-label="სხვა როლი"
+          className="w-full rounded-full border border-brand/20 bg-white px-4 py-2 text-sm text-ink outline-none focus:border-brand"
+        />
+      ) : null}
+    </div>
+  )
+}
