@@ -3,6 +3,8 @@ import { Link } from 'react-router'
 import { t } from '../i18n'
 import { Avatar } from '../components/Avatar'
 import { fetchMatches, subscribeToMatches, subscribeToMessages, type MatchSummary } from '../lib/chat'
+import { ScreenSkeleton } from '../components/ui/Skeleton'
+import { MessageCircle } from 'lucide-react'
 
 /** Conversation list: same match data, chat-first presentation. */
 export function Chat() {
@@ -36,9 +38,7 @@ export function Chat() {
   }, [load])
 
   if (loading) {
-    return (
-      <div className="grid h-full place-items-center text-sm text-ink/50">{t('common.loading')}</div>
-    )
+    return <ScreenSkeleton />
   }
 
   if (failed) {
@@ -64,6 +64,7 @@ export function Chat() {
     return (
       <div className="grid h-full place-items-center px-6 text-center">
         <div className="space-y-3">
+          <MessageCircle aria-hidden className="mx-auto size-10 text-brand/70" />
           <h2 className="text-lg font-bold text-brand">{t('chat.empty_title')}</h2>
           <p className="text-sm text-ink/60">{t('chat.empty_body')}</p>
           <Link

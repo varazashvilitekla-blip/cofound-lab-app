@@ -147,7 +147,7 @@ export function SwipeCard({
           ) : null}
 
           {profile.looking_for.length > 0 ? (
-            <p className="truncate text-[11px] text-ink/50">
+            <p className="truncate text-[11px] text-ink/70">
               {t('discover.looking_for')}: {profile.looking_for.join(' · ')}
             </p>
           ) : null}

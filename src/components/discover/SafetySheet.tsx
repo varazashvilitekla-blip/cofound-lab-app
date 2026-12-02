@@ -115,7 +115,7 @@ export function SafetySheet({
         >
           {t('safety.confirm_block')}
         </Button>
-        <p className="text-center text-xs text-ink/50">{t('safety.block_body')}</p>
+        <p className="text-center text-xs text-ink/70">{t('safety.block_body')}</p>
       </div>
     </Sheet>
   )

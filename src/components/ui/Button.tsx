@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react'
 type Variant = 'primary' | 'secondary' | 'ghost' | 'onDark' | 'outlineOnDark'
 
 const variantClasses: Record<Variant, string> = {
-  primary: 'gradient-brand text-bg shadow-card active:opacity-90',
+  primary: 'bg-brand text-bg shadow-card active:bg-brand-dark',
   secondary: 'bg-surface text-brand border border-brand/15 active:bg-surface/70',
   ghost: 'bg-transparent text-brand active:bg-brand/5',
   onDark: 'bg-surface text-brand shadow-card active:opacity-90',

@@ -461,5 +461,18 @@
   "room.file_delete_failed": "ფაილი ვერ წაიშალა. სცადე თავიდან.",
   "room.file_delete": "ფაილის წაშლა",
   "room.file_delete_confirm": "წავშალო „{name}“? აღდგენა შეუძლებელი იქნება.",
-  "room.file_delete_short": "წაშლა"
+  "room.file_delete_short": "წაშლა",
+  "projects.status_closed": "დასრულდა",
+  "projects.status_review": "შეფასების ეტაპი",
+  "projects.status_planning": "გეგმა დგება",
+  "profile.no_bio_short": "ბიო ჯერ არ გაქვს.",
+  "profile.add_bio": "ბიოს დამატება",
+  "profile.completion": "პროფილი {percent}%-ით არის შევსებული",
+  "profile.completion_cta": "შევსება →",
+  "room.ai_intro": "ჰკითხე AI-ს პროექტზე ან აირჩიე კითხვა:",
+  "room.ai_chip_today": "რა გავაკეთო დღეს?",
+  "room.ai_chip_status": "პროექტის სტატუსი",
+  "room.ai_chip_risk": "რა ჩამორჩება გეგმას?",
+  "projects.empty_cta": "ჩატებზე გადასვლა",
+  "room.files_empty_hint": "ატვირთე პირველი დოკუმენტი ქვემოთ მოცემული ღილაკით."
 }

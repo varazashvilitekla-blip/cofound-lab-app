@@ -137,7 +137,7 @@ export function VerifyCode() {
           autoFocus
         />
 
-        <p className="text-[12px] text-ink/55">{t('auth.verify.hint')}</p>
+        <p className="text-[12px] text-ink/70">{t('auth.verify.hint')}</p>
 
         <Button type="submit" loading={submitting} disabled={submitting || locked}>
           {t('auth.verify.submit')}
@@ -147,7 +147,7 @@ export function VerifyCode() {
           type="button"
           onClick={handleResend}
           disabled={cooldown > 0 || resending}
-          className="mx-auto min-h-tap text-[13px] font-medium text-brand underline underline-offset-4 disabled:text-ink/40 disabled:no-underline"
+          className="mx-auto min-h-tap text-[13px] font-medium text-brand underline underline-offset-4 disabled:text-ink/70 disabled:no-underline"
         >
           {cooldown > 0
             ? t('auth.verify.resend_in', { seconds: cooldown })

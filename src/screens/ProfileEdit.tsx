@@ -30,6 +30,7 @@ import {
   TextInput,
   errorText,
 } from '../components/profile/fields'
+import { ScreenSkeleton } from '../components/ui/Skeleton'
 
 export function ProfileEdit() {
   const { user } = useAuth()
@@ -101,7 +102,7 @@ export function ProfileEdit() {
   }
 
   if (loading) {
-    return <p className="px-5 py-10 text-center text-sm text-muted">{t('common.loading')}</p>
+    return <ScreenSkeleton rows={5} />
   }
 
   const skills = [...new Set([...draft.skills, ...emptyDraft().skills])]

@@ -7,6 +7,7 @@ import { ProfileAssistant } from '../components/profile/ProfileAssistant'
 import { ProfileHistorySection } from '../components/profile/ProfileHistory'
 import { Avatar, SectionCard } from '../components/profile/fields'
 import { normalizeDraft } from '../../shared/profile-schema'
+import { ScreenSkeleton } from '../components/ui/Skeleton'
 
 function Tag({ children }: { children: string }) {
   return (
@@ -19,7 +20,7 @@ export function MyProfile() {
   const [assistantOpen, setAssistantOpen] = useState(false)
 
   if (loading) {
-    return <p className="px-5 py-10 text-center text-sm text-muted">{t('common.loading')}</p>
+    return <ScreenSkeleton rows={3} />
   }
   if (error) {
     return (
@@ -42,14 +43,20 @@ export function MyProfile() {
     )
   }
 
-  const metrics = [
-    { label: t('profile.metrics_sprints'), value: profile.metrics.sprints ?? 0 },
-    { label: t('profile.metrics_tasks'), value: profile.metrics.tasks_done ?? 0 },
-    {
-      label: t('profile.metrics_completion'),
-      value: `${Math.round(profile.metrics.completion ?? 0)}%`,
-    },
+  // Share of optional profile fields filled in; shown as a progress bar to nudge completion.
+  const fields = [
+    profile.photo_url,
+    profile.bio,
+    profile.skills.length > 0,
+    profile.looking_for.length > 0,
+    profile.interests.length > 0,
+    profile.languages.length > 0,
+    profile.linkedin || profile.portfolio,
+    profile.city,
+    profile.hours,
+    profile.goal,
   ]
+  const completion = Math.round((fields.filter(Boolean).length / fields.length) * 100)
 
   return (
     <div className="space-y-4 px-5 pb-8 pt-4">
@@ -74,6 +81,18 @@ export function MyProfile() {
         </p>
       ) : null}
 
+      {completion < 100 ? (
+        <Link to="/profile/edit" className="block rounded-2xl bg-surface p-3 shadow-card">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-semibold text-ink">{t('profile.completion', { percent: completion })}</span>
+            <span className="font-semibold text-brand">{t('profile.completion_cta')}</span>
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-ink/10">
+            <div className="h-full rounded-full bg-brand" style={{ width: `${completion}%` }} />
+          </div>
+        </Link>
+      ) : null}
+
       <div className="flex gap-2">
         <Link
           to="/profile/edit"
@@ -93,9 +112,16 @@ export function MyProfile() {
       </div>
 
       <SectionCard title={t('profile.about')}>
-        <p className="text-sm leading-relaxed text-ink">
-          {profile.bio || t('profile.no_bio')}
-        </p>
+        {profile.bio ? (
+          <p className="text-sm leading-relaxed text-ink">{profile.bio}</p>
+        ) : (
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm text-ink/70">{t('profile.no_bio_short')}</p>
+            <Link to="/profile/edit" className="shrink-0 rounded-full bg-brand px-3 py-1.5 text-xs font-semibold text-bg">
+              {t('profile.add_bio')}
+            </Link>
+          </div>
+        )}
         {profile.ai_summary ? (
           <p className="mt-3 rounded-2xl bg-brand/5 px-3 py-2 text-xs leading-relaxed text-muted">
             <span className="font-semibold text-brand">{t('profile.ai_summary')}: </span>
@@ -159,16 +185,6 @@ export function MyProfile() {
 
       <ProfileHistorySection userId={profile.id} isSelf />
 
-      <SectionCard title={t('profile.metrics')}>
-        <div className="grid grid-cols-3 gap-2 text-center">
-          {metrics.map((metric) => (
-            <div key={metric.label} className="rounded-2xl bg-brand/5 py-3">
-              <p className="text-lg font-semibold text-ink">{metric.value}</p>
-              <p className="mt-0.5 text-[11px] leading-tight text-muted">{metric.label}</p>
-            </div>
-          ))}
-        </div>
-      </SectionCard>
 
       <ProfileAssistant
         open={assistantOpen}

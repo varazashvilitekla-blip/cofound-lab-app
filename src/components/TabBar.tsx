@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link, NavLink } from 'react-router'
+import { Link, NavLink, useLocation } from 'react-router'
 import { Compass, FolderKanban, Heart, MessageCircle, User } from 'lucide-react'
 import { t, type TranslationKey } from '../i18n'
 import { Logo } from './Logo'
@@ -25,6 +25,14 @@ export interface TabBadges {
 
 /** Icons only with badge dots, no labels — as in the spec. */
 export function TabBar({ badges = {} }: { badges?: TabBadges }) {
+  const { pathname } = useLocation()
+  // Nested screens belong to a tab: a room is part of Projects, a thread part of Chat.
+  const activeFor = (to: string, isActive: boolean) =>
+    isActive ||
+    (to === '/projects' && pathname.startsWith('/room/')) ||
+    (to === '/chat' && pathname.startsWith('/chat/')) ||
+    (to === '/me' && (pathname.startsWith('/profile') || pathname === '/settings'))
+
   return (
     <nav
       aria-label={t('nav.tabs')}
@@ -44,7 +52,7 @@ export function TabBar({ badges = {} }: { badges?: TabBadges }) {
                 className={({ isActive }) =>
                   [
                     'relative flex min-h-tap flex-col items-center justify-center py-2.5',
-                    isActive ? 'text-brand' : 'text-ink/40',
+                    activeFor(to, isActive) ? 'text-brand' : 'text-ink/70',
                   ].join(' ')
                 }
               >
@@ -72,7 +80,7 @@ export function TopBar({ left, right }: { left?: ReactNode; right?: ReactNode })
         aria-label={t('brand.name')}
         className="absolute left-1/2 flex -translate-x-1/2 items-center"
       >
-        <Logo size={30} />
+        <Logo size={30} wordmark />
       </Link>
       <div className="flex min-w-tap items-center justify-end">{right}</div>
     </header>

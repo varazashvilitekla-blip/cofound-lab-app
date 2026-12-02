@@ -87,9 +87,9 @@ export function ProfileHistorySection({ userId, isSelf }: { userId: string; isSe
     <SectionCard title={t('history.title')}>
       <dl className="grid grid-cols-3 gap-2">
         {rows.map(([label, value]) => (
-          <div key={label} className="rounded-xl bg-bg px-2 py-2 text-center">
-            <dt className="text-[10px] leading-tight text-muted">{label}</dt>
-            <dd className="mt-0.5 text-sm font-bold text-ink">{value}</dd>
+          <div key={label} className="flex flex-col-reverse rounded-xl bg-bg px-2 py-3 text-center">
+            <dt className="mt-1 text-[11px] leading-tight text-ink/70">{label}</dt>
+            <dd className="text-2xl font-bold leading-none text-brand">{value}</dd>
           </div>
         ))}
       </dl>

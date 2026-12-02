@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Navigate, Outlet, Route, Routes, useNavigate } from 'react-router'
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router'
+import { fetchNotifications } from './lib/reviews'
 import { Bell, Settings as SettingsIcon } from 'lucide-react'
 import { PhoneFrame } from './components/PhoneFrame'
 import { Splash } from './components/Splash'
@@ -29,12 +30,29 @@ import { ProfileEdit } from './screens/ProfileEdit'
 import { Settings } from './screens/Settings'
 import { ProfileProvider, useProfile } from './context/ProfileProvider'
 import { t } from './i18n'
+import { ScreenSkeleton } from './components/ui/Skeleton'
 
 /** Signed-in shell: top bar, scrollable content, bottom tab bar. */
 function ProtectedShell() {
   const { session, loading } = useAuth()
   const navigate = useNavigate()
   const [invites, setInvites] = useState(0)
+  const [unread, setUnread] = useState(0)
+  const { pathname } = useLocation()
+
+  // Unread notifications light up the bell; re-check on every navigation.
+  useEffect(() => {
+    if (!session) return
+    let alive = true
+    fetchNotifications()
+      .then((rows) => {
+        if (alive) setUnread(rows.filter((row) => !row.read_at).length)
+      })
+      .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+  }, [session, pathname])
 
   // Pending invitations drive the badge on the Matches tab, live.
   useEffect(() => {
@@ -55,15 +73,20 @@ function ProtectedShell() {
     }
   }, [session])
 
-  if (loading) return <Splash />
-  if (!session) return <Navigate to="/" replace />
+  if (!loading && !session) return <Navigate to="/" replace />
 
+  // Keep the top bar and tab bar on screen while auth resolves; only the content waits.
   return (
     <>
       <TopBar
         left={
-          <IconButton label={t('nav.notifications')}>
-            <Bell aria-hidden className="size-5" />
+          <IconButton label={t('nav.notifications')} onClick={() => navigate('/notifications')}>
+            <span className="relative">
+              <Bell aria-hidden className="size-5" />
+              {unread > 0 ? (
+                <span className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-accent ring-2 ring-bg" />
+              ) : null}
+            </span>
           </IconButton>
         }
         right={
@@ -72,8 +95,8 @@ function ProtectedShell() {
           </IconButton>
         }
       />
-      <main className="flex-1 overflow-y-auto">
-        <Outlet />
+      <main className="flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+        {loading ? <ScreenSkeleton /> : <Outlet />}
       </main>
       <TabBar badges={{ matches: invites }} />
     </>
@@ -84,7 +107,8 @@ function ProtectedShell() {
 function RequireProfile() {
   const { profile, loading, error, refresh } = useProfile()
 
-  if (loading) return <Splash />
+  // A background refresh must not blank the screen: keep showing the current page.
+  if (loading && !profile) return <ScreenSkeleton />
   if (error) {
     return (
       <div className="grid h-full place-items-center px-6 text-center">

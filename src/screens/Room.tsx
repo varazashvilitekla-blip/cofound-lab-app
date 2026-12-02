@@ -1,19 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import {
-  AlertTriangle,
-  ArrowLeft,
-  CheckCircle2,
-  Circle,
-  Clock,
-  FileText,
-  Mic,
-  Send,
-  Sparkles,
-  Square,
-  Trash2,
-  Upload,
-} from 'lucide-react'
+import { AlertTriangle, ArrowLeft, CheckCircle2, Circle, Clock, FileText, Mic, Send, Sparkles, Square, Trash2, Upload, FolderOpen } from 'lucide-react'
 import { t } from '../i18n'
 import { supabase } from '../lib/supabase'
 import {
@@ -34,6 +21,9 @@ import {
   type RoomTask,
   type TaskStatus,
 } from '../lib/room'
+import { ScreenSkeleton } from '../components/ui/Skeleton'
+import { Avatar } from '../components/Avatar'
+import { displayName, formatShortDate, roomTitle } from '../lib/format'
 
 type Tab = 'board' | 'chat' | 'ai' | 'files'
 
@@ -72,8 +62,9 @@ export function Room() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('board')
+  const memberOf = (id: string | null | undefined) => (id ? room?.members.find((member) => member.id === id) : undefined)
   const memberName = (id: string | null | undefined): string =>
-    (id && room?.members.find((member) => member.id === id)?.name) || t('room.task_unassigned')
+    displayName(memberOf(id)?.name) || t('room.task_unassigned')
   const [busy, setBusy] = useState(false)
   const [me, setMe] = useState('')
 
@@ -377,7 +368,7 @@ export function Room() {
   /* --------------------------------- render --------------------------------- */
 
   if (loading) {
-    return <div className="grid h-full place-items-center text-sm text-ink/50">{t('room.loading')}</div>
+    return <ScreenSkeleton rows={5} />
   }
 
   if (!room) {
@@ -416,10 +407,12 @@ export function Room() {
           <ArrowLeft aria-hidden className="size-5" />
         </button>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-ink">{room.name}</p>
-          <p className="truncate text-[11px] text-ink/50">
-            {t('room.days_left', { days: room.daysLeft })} ·{' '}
-            {room.members.map((member) => member.name).join(' · ')}
+          <p className="truncate text-sm font-semibold text-ink">{roomTitle(room.name, room.startDate, room.endDate)}</p>
+          <p className="truncate text-xs text-ink/70">
+            {room.status === 'review' || room.status === 'closed'
+              ? t(room.status === 'closed' ? 'projects.status_closed' : 'projects.status_review')
+              : t('room.days_left', { days: room.daysLeft })}{' '}
+            · {room.members.map((member) => displayName(member.name)).join(' · ')}
           </p>
         </div>
         {room.readOnly ? (
@@ -445,7 +438,7 @@ export function Room() {
 
             {room.plan ? (
               <>
-                <p className="text-xs text-ink/55">{t('room.plan_hint')}</p>
+                <p className="text-xs text-ink/70">{t('room.plan_hint')}</p>
                 <ol className="space-y-2">
                   {room.plan.tasks.map((task, index) => (
                     <li key={`${task.title}-${index}`} className="rounded-2xl bg-surface p-3 shadow-card">
@@ -453,8 +446,8 @@ export function Room() {
                         {index + 1}. {task.title}
                       </p>
                       <p className="mt-1 text-xs text-ink/60">{task.instruction}</p>
-                      <p className="mt-1 text-[11px] text-ink/45">
-                        {memberName(task.owner)} · {task.due_date} · {task.hours} {t('room.hours_short')}
+                      <p className="mt-1 text-[11px] text-ink/70">
+                        {memberName(task.owner)} · {formatShortDate(task.due_date)} · {task.hours} {t('room.hours_short')}
                       </p>
                     </li>
                   ))}
@@ -528,7 +521,7 @@ export function Room() {
               <div className="h-2 overflow-hidden rounded-full bg-ink/10">
                 <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${percent}%` }} />
               </div>
-              <p className="text-[11px] text-ink/45">
+              <p className="text-[11px] text-ink/70">
                 {t('room.progress_detail', {
                   done: room.progress.done,
                   doing: room.progress.doing,
@@ -588,7 +581,7 @@ export function Room() {
                   const tasks = room.tasks.filter((task) => task.status === column.status)
                   return (
                     <div key={column.status} className="space-y-2">
-                      <h3 className="text-xs font-bold uppercase tracking-wide text-ink/45">
+                      <h3 className="text-xs font-bold uppercase tracking-wide text-ink/70">
                         {column.label} ({tasks.length})
                       </h3>
                       {tasks.length === 0 ? (
@@ -609,12 +602,15 @@ export function Room() {
                               )}
                               <span className="min-w-0 flex-1">{task.title}</span>
                             </p>
-                            <p className="mt-1 flex items-center gap-2 text-[11px] text-ink/45">
-                              <span>{memberName(task.owner)}</span>
+                            <p className="mt-1.5 flex items-center gap-2 text-xs text-ink/70">
+                              <span className="flex min-w-0 items-center gap-1.5">
+                                <Avatar profile={{ name: memberName(task.owner), photo_url: memberOf(task.owner)?.photo_url ?? null }} size={20} />
+                                <span className="truncate font-medium">{memberName(task.owner)}</span>
+                              </span>
                               {task.due_date ? (
-                                <span className="flex items-center gap-0.5">
+                                <span className="flex shrink-0 items-center gap-0.5">
                                   <Clock aria-hidden className="size-3" />
-                                  {task.due_date}
+                                  {formatShortDate(task.due_date)}
                                 </span>
                               ) : null}
                               {task.comments.length > 0 ? (
@@ -658,7 +654,7 @@ export function Room() {
             {tab === 'chat' ? (
               <section className="space-y-2 px-4 py-3">
                 {messages.length === 0 ? (
-                  <p className="pt-6 text-center text-sm text-ink/50">{t('room.chat_empty')}</p>
+                  <p className="pt-6 text-center text-sm text-ink/70">{t('room.chat_empty')}</p>
                 ) : (
                   messages.map((message) => {
                     const mine = message.sender === me
@@ -671,7 +667,7 @@ export function Room() {
                           ].join(' ')}
                         >
                           <p className="whitespace-pre-wrap break-words">{message.body}</p>
-                          <p className={['mt-1 text-[10px]', mine ? 'text-bg/60' : 'text-ink/45'].join(' ')}>
+                          <p className={['mt-1 text-[10px]', mine ? 'text-bg/60' : 'text-ink/70'].join(' ')}>
                             {formatTime(message.createdAt)}
                           </p>
                         </div>
@@ -685,7 +681,23 @@ export function Room() {
             {tab === 'ai' ? (
               <section className="space-y-2 px-4 py-3">
                 {aiMessages.length === 0 ? (
-                  <p className="pt-4 text-center text-xs text-ink/45">{t('room.ai_hint')}</p>
+                  <div className="flex flex-col items-center gap-3 pt-6 text-center">
+                    <Sparkles aria-hidden className="size-7 text-brand" />
+                    <p className="text-sm text-ink/70">{t('room.ai_intro')}</p>
+                    <div className="flex flex-wrap justify-center gap-2">
+                      {[t('room.ai_chip_today'), t('room.ai_chip_status'), t('room.ai_chip_risk')].map((chip) => (
+                        <button
+                          key={chip}
+                          type="button"
+                          disabled={aiBusy}
+                          onClick={() => void askAssistant(chip, null)}
+                          className="rounded-full border border-brand/25 bg-surface px-3 py-1.5 text-xs font-semibold text-brand active:bg-brand/5 disabled:opacity-50"
+                        >
+                          {chip}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 ) : (
                   aiMessages.map((message) => (
                     <div
@@ -702,7 +714,7 @@ export function Room() {
                           <p
                             className={[
                               'mb-1 flex items-center gap-1 text-[10px] font-semibold',
-                              message.role === 'user' ? 'text-bg/70' : 'text-ink/45',
+                              message.role === 'user' ? 'text-bg/70' : 'text-ink/70',
                             ].join(' ')}
                           >
                             <Mic aria-hidden className="size-3" />
@@ -714,7 +726,7 @@ export function Room() {
                     </div>
                   ))
                 )}
-                {aiBusy ? <p className="text-xs text-ink/45">{t('room.ai_thinking')}</p> : null}
+                {aiBusy ? <p className="text-xs text-ink/70">{t('room.ai_thinking')}</p> : null}
                 {aiError ? (
                   <p role="alert" className="text-xs text-red-600">
                     {aiError}
@@ -726,14 +738,18 @@ export function Room() {
             {tab === 'files' ? (
               <section className="space-y-2 px-4 py-3">
                 {room.files.length === 0 ? (
-                  <p className="pt-4 text-center text-xs text-ink/45">{t('room.files_empty')}</p>
+                  <div className="flex flex-col items-center gap-2 pt-6 text-center">
+                    <FolderOpen aria-hidden className="size-8 text-brand/70" />
+                    <p className="text-sm font-semibold text-ink">{t('room.files_empty')}</p>
+                    <p className="text-xs text-ink/70">{t('room.files_empty_hint')}</p>
+                  </div>
                 ) : (
                   room.files.map((file) => (
                     <div key={file.id} className="flex items-center gap-2 rounded-2xl bg-surface p-3 shadow-card">
-                      <FileText aria-hidden className="size-4 shrink-0 text-ink/40" />
+                      <FileText aria-hidden className="size-4 shrink-0 text-ink/70" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium text-ink">{file.name}</p>
-                        <p className="text-[11px] text-ink/45">
+                        <p className="text-[11px] text-ink/70">
                           {formatSize(file.size)}
                         </p>
                       </div>
@@ -875,8 +891,11 @@ export function Room() {
             {openTask.instruction ? (
               <p className="mt-2 text-sm text-ink/70">{openTask.instruction}</p>
             ) : null}
-            <p className="mt-2 text-xs text-ink/45">
-              {memberName(openTask.owner)}
+            <p className="mt-2 text-xs text-ink/70">
+              <span className="inline-flex items-center gap-1.5">
+                <Avatar profile={{ name: memberName(openTask.owner), photo_url: memberOf(openTask.owner)?.photo_url ?? null }} size={22} />
+                {memberName(openTask.owner)}
+              </span>
               {openTask.due_date ? ` · ${openTask.due_date}` : ''}
               {openTask.hours ? ` · ${openTask.hours} ${t('room.hours_short')}` : ''}
             </p>
@@ -911,7 +930,7 @@ export function Room() {
                 openTask.comments.map((item) => (
                   <div key={item.id} className="rounded-xl bg-surface px-3 py-2">
                     <p className="text-xs text-ink">{item.body}</p>
-                    <p className="mt-0.5 text-[10px] text-ink/40">{formatTime(item.created_at)}</p>
+                    <p className="mt-0.5 text-[10px] text-ink/70">{formatTime(item.created_at)}</p>
                   </div>
                 ))
               )}

@@ -7,6 +7,7 @@ import {
   markAllNotificationsRead,
   type AppNotification,
 } from '../lib/reviews'
+import { ScreenSkeleton } from '../components/ui/Skeleton'
 
 /** Where tapping a notification should take the user. */
 function destination(item: AppNotification): string | null {
@@ -105,7 +106,7 @@ export function Notifications() {
         )}
       </header>
 
-      {loading && <p className="px-4 pt-6 text-sm text-muted">{t('common.loading')}</p>}
+      {loading && <ScreenSkeleton rows={3} />}
 
       {!loading && failed && (
         <p className="px-4 pt-6 text-sm text-muted">{t('notifications.load_failed')}</p>

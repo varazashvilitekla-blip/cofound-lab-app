@@ -217,7 +217,7 @@ export function Discover() {
           <button
             type="button"
             onClick={() => setSafetyOpen(true)}
-            className="rounded-full px-3 py-2 text-xs font-semibold text-ink/50 active:bg-ink/5"
+            className="rounded-full px-3 py-2 text-xs font-semibold text-ink/70 active:bg-ink/5"
           >
             {t('discover.menu')}
           </button>
@@ -239,7 +239,7 @@ export function Discover() {
             />
           </>
         ) : loading ? (
-          <div className="grid h-full place-items-center text-sm text-ink/50">{t('common.loading')}</div>
+          <div className="grid h-full place-items-center text-sm text-ink/70">{t('common.loading')}</div>
         ) : error ? (
           <div className="grid h-full place-items-center px-4 text-center">
             <div className="space-y-3">

@@ -115,6 +115,8 @@ export interface RoomSummary {
   matchId: string
   name: string
   status: RoomStatus
+  startDate: string | null
+  endDate: string | null
   daysLeft: number
   total: number
   done: number
@@ -205,6 +207,8 @@ export async function fetchRooms(): Promise<RoomSummary[]> {
       matchId: str(item.match_id),
       name: str(item.name) || 'საცდელი პროექტი',
       status: (str(item.status) || 'planning') as RoomStatus,
+      startDate: typeof item.start_date === 'string' ? item.start_date : null,
+      endDate: typeof item.end_date === 'string' ? item.end_date : null,
       daysLeft: num(item.days_left),
       total: num(item.total),
       done: num(item.done),

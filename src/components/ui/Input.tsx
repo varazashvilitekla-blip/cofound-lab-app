@@ -40,7 +40,7 @@ export function Input({ label, hint, error, trailing, id, className = '', ...res
           <span>{error}</span>
         </p>
       ) : hint ? (
-        <p id={`${inputId}-hint`} className="mt-1.5 text-[12px] text-ink/55">
+        <p id={`${inputId}-hint`} className="mt-1.5 text-[12px] text-ink/70">
           {hint}
         </p>
       ) : null}

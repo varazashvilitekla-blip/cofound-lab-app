@@ -12,6 +12,7 @@ import {
   type ReviewState,
   type ReviewTeammate,
 } from '../lib/reviews'
+import { ScreenSkeleton } from '../components/ui/Skeleton'
 
 const RATINGS = [1, 2, 3, 4, 5]
 
@@ -336,7 +337,7 @@ export function Review() {
   }
 
   if (loading) {
-    return <p className="px-4 pt-8 text-sm text-muted">{t('common.loading')}</p>
+    return <ScreenSkeleton rows={4} />
   }
 
   if (!state) {

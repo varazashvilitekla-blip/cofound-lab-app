@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { MessageCircle, Star } from 'lucide-react'
+import { MessageCircle, Star, HeartHandshake } from 'lucide-react'
 import { t, type TranslationKey } from '../i18n'
 import { Avatar } from '../components/Avatar'
 import { MatchOverlay } from '../components/discover/MatchOverlay'
@@ -16,6 +16,7 @@ import {
   type Invitation,
 } from '../lib/invitations'
 import type { Profile } from '../lib/profile'
+import { ScreenSkeleton } from '../components/ui/Skeleton'
 
 const STATUS_KEY: Record<MatchStatus, TranslationKey> = {
   active: 'matches.status_active',
@@ -136,9 +137,7 @@ export function Matches() {
   }
 
   if (loading) {
-    return (
-      <div className="grid h-full place-items-center text-sm text-ink/50">{t('common.loading')}</div>
-    )
+    return <ScreenSkeleton />
   }
 
   if (failed && matches.length === 0 && incoming.length === 0 && sent.length === 0) {
@@ -166,6 +165,7 @@ export function Matches() {
     return (
       <div className="grid h-full place-items-center px-6 text-center">
         <div className="space-y-3">
+          <HeartHandshake aria-hidden className="mx-auto size-10 text-brand/70" />
           <h2 className="text-lg font-bold text-brand">{t('matches.empty_title')}</h2>
           <p className="text-sm text-ink/60">{t('matches.empty_body')}</p>
           <Link
@@ -192,7 +192,7 @@ export function Matches() {
               {incoming.length}
             </span>
           </h2>
-          <p className="mt-1 text-xs text-ink/55">{t('matches.invitations_hint')}</p>
+          <p className="mt-1 text-xs text-ink/70">{t('matches.invitations_hint')}</p>
 
           <ul className="mt-2 space-y-2">
             {incoming.map((invitation) => (
@@ -203,7 +203,7 @@ export function Matches() {
                     <p className="truncate font-semibold text-ink">{invitation.other.name}</p>
                     <p className="truncate text-xs text-accent">{invitation.other.role}</p>
                     <Skills profile={invitation.other} />
-                    <p className="mt-1 text-[11px] text-ink/45">
+                    <p className="mt-1 text-[11px] text-ink/70">
                       {t('matches.expires_in', { days: daysLeft(invitation.expiresAt) })}
                     </p>
                   </div>
@@ -249,7 +249,7 @@ export function Matches() {
         <section aria-labelledby="sent-heading">
           <h2
             id="sent-heading"
-            className="text-sm font-bold uppercase tracking-wide text-ink/45"
+            className="text-sm font-bold uppercase tracking-wide text-ink/70"
           >
             {t('matches.sent_title')}
           </h2>
@@ -264,7 +264,7 @@ export function Matches() {
                   <p className="truncate text-sm font-semibold text-ink">{invitation.other.name}</p>
                   <p className="truncate text-xs text-accent">{invitation.other.role}</p>
                 </div>
-                <span className="shrink-0 text-[11px] text-ink/45">
+                <span className="shrink-0 text-[11px] text-ink/70">
                   {t('matches.expires_in', { days: daysLeft(invitation.expiresAt) })}
                 </span>
               </li>
@@ -275,7 +275,7 @@ export function Matches() {
 
       <section aria-labelledby="matches-heading">
         {matches.length > 0 ? (
-          <h2 id="matches-heading" className="text-sm font-bold uppercase tracking-wide text-ink/45">
+          <h2 id="matches-heading" className="text-sm font-bold uppercase tracking-wide text-ink/70">
             {t('matches.title')}
           </h2>
         ) : null}
@@ -295,7 +295,7 @@ export function Matches() {
                     </span>
                   </div>
                   <p className="truncate text-xs text-accent">{item.other.role}</p>
-                  <p className="mt-1 flex items-center gap-1 truncate text-xs text-ink/55">
+                  <p className="mt-1 flex items-center gap-1 truncate text-xs text-ink/70">
                     <MessageCircle aria-hidden className="size-3.5 shrink-0" />
                     {preview(item)}
                   </p>

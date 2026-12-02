@@ -16,6 +16,7 @@ import { useProfile } from '../context/ProfileProvider'
 import { InviteSheet } from '../components/room/InviteSheet'
 import { fetchInvites, fetchRooms, respondInvite, type RoomInvite } from '../lib/room'
 import type { Profile } from '../lib/profile'
+import { ScreenSkeleton } from '../components/ui/Skeleton'
 
 function formatTime(iso: string): string {
   const date = new Date(iso)
@@ -127,9 +128,7 @@ export function ChatThread() {
   }
 
   if (loading) {
-    return (
-      <div className="grid h-full place-items-center text-sm text-ink/50">{t('chat.loading')}</div>
-    )
+    return <ScreenSkeleton rows={6} />
   }
 
   if (!other) {
@@ -167,7 +166,7 @@ export function ChatThread() {
           type="button"
           aria-label={t('discover.menu')}
           onClick={() => setSafetyOpen(true)}
-          className="rounded-full p-2 text-ink/50 active:bg-ink/5"
+          className="rounded-full p-2 text-ink/70 active:bg-ink/5"
         >
           <MoreVertical aria-hidden className="size-5" />
         </button>
@@ -175,7 +174,7 @@ export function ChatThread() {
 
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-3">
         {messages.length === 0 ? (
-          <p className="pt-6 text-center text-sm text-ink/50">{t('chat.no_messages_yet')}</p>
+          <p className="pt-6 text-center text-sm text-ink/70">{t('chat.no_messages_yet')}</p>
         ) : null}
 
         {messages.map((message) => {
@@ -189,7 +188,7 @@ export function ChatThread() {
                 ].join(' ')}
               >
                 <p className="whitespace-pre-wrap break-words">{message.body}</p>
-                <p className={['mt-1 text-[10px]', mine ? 'text-bg/60' : 'text-ink/45'].join(' ')}>
+                <p className={['mt-1 text-[10px]', mine ? 'text-bg/60' : 'text-ink/70'].join(' ')}>
                   {formatTime(message.createdAt)}
                 </p>
               </div>
@@ -224,7 +223,7 @@ export function ChatThread() {
           <p className="text-xs font-semibold text-ink">
             {t('invite.banner_title', { name: invite.fromName })}
           </p>
-          <p className="mt-0.5 text-[11px] text-ink/55">
+          <p className="mt-0.5 text-[11px] text-ink/70">
             {t('invite.banner_body', { days: invite.days, area: invite.area || '—' })}
           </p>
           <div className="mt-2 flex gap-2">

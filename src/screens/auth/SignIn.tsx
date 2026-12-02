@@ -86,7 +86,7 @@ export function SignIn() {
               type="button"
               onClick={() => setShowPassword((value) => !value)}
               aria-label={showPassword ? t('auth.password.hide') : t('auth.password.show')}
-              className="grid size-10 place-items-center rounded-full text-ink/50"
+              className="grid size-10 place-items-center rounded-full text-ink/70"
             >
               {showPassword ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
             </button>

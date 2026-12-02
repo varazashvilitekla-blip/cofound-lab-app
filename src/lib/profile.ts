@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import { draftToProfileRow, normalizeDraft, type ProfileDraft } from '../../shared/profile-schema'
+import { displayName } from './format'
 
 export interface EmailPrefs {
   match: boolean
@@ -59,6 +60,8 @@ export function normalizeProfile(row: Record<string, unknown>): Profile {
   const draft = normalizeDraft(row)
   return {
     ...draft,
+    // Display names consistently ("tekla varazashvili" -> "Tekla Varazashvili").
+    name: displayName(draft.name),
     id: typeof row.id === 'string' ? row.id : '',
     is_complete: row.is_complete === true,
     is_paused: row.is_paused === true,

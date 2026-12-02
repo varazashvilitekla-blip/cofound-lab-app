@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { ArrowRight, Inbox } from 'lucide-react'
+import { ArrowRight, Inbox, FolderKanban } from 'lucide-react'
 import { t } from '../i18n'
 import {
   fetchInvites,
@@ -9,6 +9,8 @@ import {
   type RoomInvite,
   type RoomSummary,
 } from '../lib/room'
+import { ScreenSkeleton } from '../components/ui/Skeleton'
+import { roomTitle } from '../lib/format'
 
 /** "პროექტები" tab: active trial projects + incoming invitations. */
 export function Projects() {
@@ -49,7 +51,7 @@ export function Projects() {
   }
 
   if (loading) {
-    return <div className="grid h-full place-items-center text-sm text-ink/50">{t('room.loading')}</div>
+    return <ScreenSkeleton rows={3} />
   }
 
   return (
@@ -64,7 +66,7 @@ export function Projects() {
 
       {invites.length > 0 ? (
         <section className="space-y-2">
-          <h2 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-ink/45">
+          <h2 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-ink/70">
             <Inbox aria-hidden className="size-3.5" />
             {t('projects.invites')}
           </h2>
@@ -73,7 +75,7 @@ export function Projects() {
               <p className="text-sm font-semibold text-ink">
                 {t('invite.banner_title', { name: invite.fromName })}
               </p>
-              <p className="mt-0.5 text-xs text-ink/55">
+              <p className="mt-0.5 text-xs text-ink/70">
                 {t('invite.banner_body', { days: invite.days, area: invite.area || '—' })}
               </p>
               <div className="mt-3 flex gap-2">
@@ -101,8 +103,12 @@ export function Projects() {
 
       {rooms.length === 0 ? (
         <div className="rounded-2xl bg-surface p-5 text-center shadow-card">
+          <FolderKanban aria-hidden className="mx-auto mb-2 size-9 text-brand/70" />
           <p className="text-sm font-semibold text-ink">{t('projects.empty')}</p>
-          <p className="mt-1 text-xs text-ink/55">{t('projects.empty_hint')}</p>
+          <p className="mt-1 text-xs text-ink/70">{t('projects.empty_hint')}</p>
+          <Link to="/chat" className="mt-3 inline-block rounded-full bg-brand px-4 py-2 text-sm font-semibold text-bg">
+            {t('projects.empty_cta')}
+          </Link>
         </div>
       ) : (
         <section className="space-y-2">
@@ -113,10 +119,16 @@ export function Projects() {
               className="flex items-center gap-3 rounded-2xl bg-surface p-3 shadow-card active:bg-ink/5"
             >
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-ink">{room.name}</p>
-                <p className="mt-0.5 text-xs text-ink/55">
+                <p className="truncate text-sm font-semibold text-ink">
+                  {roomTitle(room.name, room.startDate, room.endDate)}
+                </p>
+                <p className="mt-0.5 text-xs text-ink/70">
                   {t('projects.progress', { done: room.done, total: room.total })} ·{' '}
-                  {t('room.days_left', { days: room.daysLeft })}
+                  {room.status === 'review' || room.status === 'closed'
+                    ? t(room.status === 'closed' ? 'projects.status_closed' : 'projects.status_review')
+                    : room.status === 'planning'
+                      ? t('projects.status_planning')
+                      : t('room.days_left', { days: room.daysLeft })}
                 </p>
                 {room.stressActive ? (
                   <p className="mt-1 text-[11px] font-semibold text-red-600">
