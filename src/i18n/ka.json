@@ -453,5 +453,13 @@
   "invite.open_room": "საცდელი პროექტის გახსნა",
   "invite.waiting": "მოწვევა გაგზავნილია. ელოდება პასუხს.",
   "room.plan_rate_limited": "AI ახლა გადატვირთულია. სცადე ერთ წუთში.",
-  "notifications.open_invitations": "ნახე და უპასუხე →"
+  "notifications.open_invitations": "ნახე და უპასუხე →",
+  "room.upload_failed": "ფაილი ვერ აიტვირთა. სცადე თავიდან.",
+  "room.file_too_large": "ფაილი 25 MB-ზე დიდია.",
+  "room.file_not_uploader": "ფაილის წაშლა მხოლოდ ამტვირთავს შეუძლია.",
+  "room.read_only_error": "პროექტი დასრულებულია, ცვლილება აღარ შეიძლება.",
+  "room.file_delete_failed": "ფაილი ვერ წაიშალა. სცადე თავიდან.",
+  "room.file_delete": "ფაილის წაშლა",
+  "room.file_delete_confirm": "წავშალო „{name}“? აღდგენა შეუძლებელი იქნება.",
+  "room.file_delete_short": "წაშლა"
 }

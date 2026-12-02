@@ -11,6 +11,7 @@ import {
   Send,
   Sparkles,
   Square,
+  Trash2,
   Upload,
 } from 'lucide-react'
 import { t } from '../i18n'
@@ -23,11 +24,11 @@ import {
   fetchRoomMessages,
   fileLink,
   finishRoom,
-  markFileResult,
   sendRoomMessage,
   subscribeRoom,
   updateTask,
   uploadRoomFile,
+  deleteRoomFile,
   type RoomDetail,
   type RoomMessage,
   type RoomTask,
@@ -149,10 +150,42 @@ export function Room() {
     try {
       await action()
       await load()
-    } catch {
-      setError(t('room.action_failed'))
+    } catch (err) {
+      setError(errorText(err))
     } finally {
       setBusy(false)
+    }
+  }
+
+  function errorText(err: unknown): string {
+    const code = err instanceof Error ? err.message : ''
+    const known: Record<string, string> = {
+      upload_failed: t('room.upload_failed'),
+      file_too_large: t('room.file_too_large'),
+      file_failed: t('room.upload_failed'),
+      not_uploader: t('room.file_not_uploader'),
+      room_read_only: t('room.read_only_error'),
+      file_delete_failed: t('room.file_delete_failed'),
+    }
+    return known[code] ?? t('room.action_failed')
+  }
+
+  /** Uploads must not depend on `busy`: a running action used to swallow the upload silently. */
+  async function upload(file: File) {
+    if (!room) return
+    if (file.size > 25 * 1024 * 1024) {
+      setError(t('room.file_too_large'))
+      return
+    }
+    setUploading(true)
+    setError('')
+    try {
+      await uploadRoomFile(room.id, file)
+      await load()
+    } catch (err) {
+      setError(errorText(err))
+    } finally {
+      setUploading(false)
     }
   }
 
@@ -702,7 +735,6 @@ export function Room() {
                         <p className="truncate text-sm font-medium text-ink">{file.name}</p>
                         <p className="text-[11px] text-ink/45">
                           {formatSize(file.size)}
-                          {file.is_result ? ` · ${t('room.result')}` : ''}
                         </p>
                       </div>
                       <button
@@ -715,14 +747,15 @@ export function Room() {
                       {!room.readOnly ? (
                         <button
                           type="button"
-                          onClick={() => void guard(() => markFileResult(file.id, !file.is_result))}
-                          aria-pressed={file.is_result}
-                          className={[
-                            'rounded-full px-2 py-1 text-[11px] font-semibold',
-                            file.is_result ? 'bg-accent text-bg' : 'border border-ink/15 text-ink/60',
-                          ].join(' ')}
+                          onClick={() => {
+                            if (window.confirm(t('room.file_delete_confirm', { name: file.name }))) {
+                              void guard(() => deleteRoomFile(file.id))
+                            }
+                          }}
+                          className="flex items-center gap-1 rounded-full border border-error/30 px-2 py-1 text-[11px] font-semibold text-error"
                         >
-                          {t('room.mark_result')}
+                          <Trash2 aria-hidden className="size-3" />
+                          {t('room.file_delete_short')}
                         </button>
                       ) : null}
                     </div>
@@ -740,14 +773,7 @@ export function Room() {
                         const file = event.target.files?.[0]
                         event.target.value = ''
                         if (!file) return
-                        setUploading(true)
-                        void guard(async () => {
-                          try {
-                            await uploadRoomFile(room.id, file)
-                          } finally {
-                            setUploading(false)
-                          }
-                        })
+                        void upload(file)
                       }}
                     />
                   </label>

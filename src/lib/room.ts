@@ -135,7 +135,7 @@ function fail(error: { message?: string } | null, fallback: string): never {
   if (message.includes('not_authenticated')) throw new RoomError('unauthorized')
   if (message.includes('not_planning')) throw new RoomError('room_not_planning')
   if (message.includes('idea')) throw new RoomError('idea_limit_reached')
-  for (const code of ['room_exists', 'invite_pending', 'invalid_days', 'start_in_past', 'blocked', 'match_not_active', 'match_not_found']) {
+  for (const code of ['not_uploader', 'room_read_only', 'file_not_found', 'room_exists', 'invite_pending', 'invalid_days', 'start_in_past', 'blocked', 'match_not_active', 'match_not_found']) {
     if (message.includes(code)) throw new RoomError(code)
   }
   throw new RoomError(fallback)
@@ -323,7 +323,10 @@ export async function uploadRoomFile(sprintId: string, file: File): Promise<void
   const { error: uploadError } = await db.storage
     .from('room-files')
     .upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false })
-  if (uploadError) throw new RoomError('upload_failed')
+  if (uploadError) {
+    console.warn('[room-files upload]', uploadError.message)
+    throw new RoomError(/exceed|too large|size/i.test(uploadError.message) ? 'file_too_large' : 'upload_failed')
+  }
 
   const { error } = await db.rpc('room_file_add', {
     p_sprint: sprintId,
@@ -331,7 +334,20 @@ export async function uploadRoomFile(sprintId: string, file: File): Promise<void
     p_name: file.name.slice(0, 160),
     p_size: file.size,
   })
-  if (error) fail(error, 'file_failed')
+  if (error) {
+    // Do not leave an unregistered object behind in storage.
+    await db.storage.from('room-files').remove([path]).catch(() => undefined)
+    console.warn('[room_file_add]', error.message)
+    fail(error, 'file_failed')
+  }
+}
+
+/** Delete a file the current user uploaded: the row first, then the storage object. */
+export async function deleteRoomFile(fileId: string): Promise<void> {
+  const { data, error } = await db.rpc('room_file_delete', { p_file: fileId })
+  if (error) fail(error, 'file_delete_failed')
+  const path = (data as { path?: unknown } | null)?.path
+  if (typeof path === 'string') await db.storage.from('room-files').remove([path])
 }
 
 export async function markFileResult(fileId: string, isResult: boolean): Promise<void> {
