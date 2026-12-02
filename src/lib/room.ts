@@ -405,7 +405,7 @@ export async function sendRoomMessage(sprintId: string, sender: string, body: st
 /** Realtime: any change in the room (chat, tasks, files) triggers a refetch. */
 export function subscribeRoom(sprintId: string, onChange: () => void): () => void {
   const channel = db
-    .channel(`room:${sprintId}`)
+    .channel(`room:${sprintId}:${crypto.randomUUID()}`)
     .on(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'room_messages', filter: `sprint_id=eq.${sprintId}` },

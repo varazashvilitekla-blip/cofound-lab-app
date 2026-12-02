@@ -88,7 +88,7 @@ export async function respondInvitation(
 export function subscribeToInvitations(onChange: () => void): () => void {
   if (!supabase) return () => {}
   const channel = supabase
-    .channel('invitations:new')
+    .channel(`invitations:new:${crypto.randomUUID()}`)
     .on(
       'postgres_changes',
       { event: 'INSERT', schema: 'public', table: 'notifications' },

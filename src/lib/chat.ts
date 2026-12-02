@@ -108,7 +108,7 @@ export function subscribeToMessages(
   onInsert: (message: ChatMessage) => void,
 ): () => void {
   if (!supabase) return () => {}
-  const channel = supabase.channel(`messages:${matchId ?? 'all'}`)
+  const channel = supabase.channel(`messages:${matchId ?? 'all'}:${crypto.randomUUID()}`)
 
   // One conversation, or every conversation the user may read (RLS applies to
   // the realtime stream, so an unfiltered subscription still only delivers
@@ -144,7 +144,7 @@ export function subscribeToMessages(
 export function subscribeToMatches(onChange: () => void): () => void {
   if (!supabase) return () => {}
   const channel = supabase
-    .channel('matches:new')
+    .channel(`matches:new:${crypto.randomUUID()}`)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'matches' }, () => onChange())
     .subscribe()
 
